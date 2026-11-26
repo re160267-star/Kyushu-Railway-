@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="九州鐵道探索" />
+  <meta name="theme-color" content="#0F4C81" />
+  <title>九州鐵道探索 | Kyushu Rail Quest (跨平台通用網頁版)</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-var: #F1ECE3;
+      --border: #E0D8CC;
+      --primary: #0F4C81;
+      --primary-soft: #DCE9F7;
+      --crimson: #C8102E;
+      --crimson-soft: #FFDAD9;
+      --emerald: #1B7F5C;
+      --emerald-soft: #D3F2E5;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --ink: #1A1D24;
+      --ink-muted: #565E6D;
+      --radius: 16px;
+      --shadow: 0 4px 16px rgba(15, 76, 129, 0.08);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Hiragino Sans", "Microsoft JhengHei", sans-serif;
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Desktop / Tablet Left Rail */
+    .side-rail {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 12px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .brand-box {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .rail-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .rail-btn:hover { background: var(--surface-var); color: var(--ink); }
+    .rail-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Main Content Area */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+      position: relative;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: calc(14px + var(--safe-top)) 16px 24px;
+    }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 14px; }
+    .tab-panel.map-tab { padding: calc(10px + var(--safe-top)) 12px 12px; overflow: hidden; }
+
+    /* Mobile Bottom Bar */
+    .bottom-nav {
+      display: none;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + var(--safe-bottom));
+      justify-content: space-around;
+      flex-shrink: 0;
+    }
+    .bottom-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 56px;
+      min-height: 48px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      gap: 2px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .bottom-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+    @media (max-width: 768px) {
+      .side-rail { display: none; }
+      .bottom-nav { display: flex; }
+    }
+
+    /* Reusable UI */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-soft {
+      background: var(--surface-var);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .h1 { font-size: 1.4rem; font-weight: 800; margin: 0; }
+    .h2 { font-size: 1.12rem; font-weight: 700; margin: 0; }
+    .muted { color: var(--ink-muted); font-size: 0.9rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-crimson { background: var(--crimson-soft); color: var(--crimson); }
+    .badge-amber { background: var(--amber-soft); color: #92400E; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+    .btn-crimson { background: var(--crimson); color: #fff; }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+
+    .chip-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-var);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Interactive Map Box */
+    .map-stage {
+      position: relative;
+      flex: 1;
+      min-height: 280px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #E4F0FA;
+      touch-action: none;
+      user-select: none;
+    }
+    .map-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    .map-stage canvas:active { cursor: grabbing; }
+    .map-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .map-ctrl-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.94);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .map-hud {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 20, 26, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 769px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal-sheet {
+      background: var(--surface);
+      border-radius: 22px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 4px 0;
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.bot {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 80;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<div class="app-shell">
+  <!-- Desktop / Tablet Side Rail -->
+  <aside class="side-rail" aria-label="主導覽列">
+    <div class="brand-box">
+      <div class="brand-title">🚄 九州鐵道探索</div>
+      <div class="brand-sub">iOS / Android / 電腦通用版</div>
+    </div>
+    <button class="rail-btn active" data-tab="explore">🗺️ 探索地圖</button>
+    <button class="rail-btn" data-tab="quiz">🎯 尋站挑戰</button>
+    <button class="rail-btn" data-tab="stamps">🏆 車站集章</button>
+    <button class="rail-btn" data-tab="scanner">📷 辨識圖鑑</button>
+    <button class="rail-btn" data-tab="concierge">🤖 車掌・設定</button>
+  </aside>
+
+  <main class="main-area">
+    <!-- TAB 1: EXPLORE MAP -->
+    <section id="tab-explore" class="tab-panel map-tab active">
+      <div class="card" style="padding: 10px 12px; display:flex; flex-direction:column; gap:8px;">
+        <div class="row">
+          <input type="text" id="explore-search" placeholder="搜尋九州車站（例：博多、由布院、大三東）" style="flex:1; min-width:200px;" />
+          <select id="explore-lod" style="width:auto; min-width:150px;" aria-label="難度與LOD層級">
+            <option value="auto">LOD：自動依縮放顯示</option>
+            <option value="nation">初級・新幹線代表站</option>
+            <option value="region">初級・JR幹線大站</option>
+            <option value="city">中級・西鐵／地下鐵</option>
+            <option value="block">達人・第三部門與市電</option>
+          </select>
+        </div>
+        <div class="chip-scroll" id="explore-filters">
+          <button class="chip active" data-cat="ALL">全部九州鐵道</button>
+          <button class="chip" data-cat="JR">JR九州 / JR西日本</button>
+          <button class="chip" data-cat="PRIVATE">西日本鐵道</button>
+          <button class="chip" data-cat="SUBWAY">福岡市地下鐵</button>
+          <button class="chip" data-cat="LOCAL">地方第三部門</button>
+          <button class="chip" data-cat="TRAM_MONO">單軌・路面電車</button>
+        </div>
+      </div>
+
+      <div class="map-stage" id="explore-map-stage">
+        <canvas id="explore-canvas"></canvas>
+        <div class="map-hud" id="explore-hud">LOD 自動 · 載入中</div>
+        <div class="map-controls">
+          <button class="map-ctrl-btn" id="explore-zoom-in" aria-label="放大地圖">＋</button>
+          <button class="map-ctrl-btn" id="explore-zoom-out" aria-label="縮小地圖">－</button>
+          <button class="map-ctrl-btn" id="explore-reset" aria-label="重置九州全圖">⟲</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MAP STATION FINDER QUIZ -->
+    <section id="tab-quiz" class="tab-panel">
+      <div class="row between">
+        <div>
+          <h1 class="h1">九州鐵道尋站挑戰</h1>
+          <div class="muted">依據國土交通省 N02 / S12 與九州鐵道統計命題，直接點擊地圖車站作答！</div>
+        </div>
+        <span class="badge badge-amber" id="quiz-score-badge">得分 0 · 連擊 0x</span>
+      </div>
+
+      <div class="row" id="quiz-difficulty-bar">
+        <button class="chip active" data-diff="BEGINNER">初級・新幹線大站</button>
+        <button class="chip" data-diff="INTERMEDIATE">中級・私鐵地下鐵</button>
+        <button class="chip" data-diff="MASTER">達人・全九州市電</button>
+        <button class="btn" id="quiz-restart-btn" style="margin-left:auto;">開新回合 (5題)</button>
+      </div>
+
+      <div class="card" id="quiz-question-card">
+        <div class="row between" style="margin-bottom:6px;">
+          <span class="badge" id="quiz-progress-badge">第 1 / 5 題</span>
+          <span class="badge badge-emerald" id="quiz-stat-badge">統計命題</span>
+        </div>
+        <div id="quiz-prompt" style="font-size:1.05rem; font-weight:700;"></div>
+        <div id="quiz-feedback" style="margin-top:10px; display:none;"></div>
+      </div>
+
+      <div class="map-stage" style="min-height: 360px;" id="quiz-map-stage">
+        <canvas id="quiz-canvas"></canvas>
+        <div class="map-hud" id="quiz-hud">直接點擊地圖上的目標車站</div>
+        <div class="map-controls">
+          <button class="map-ctrl-btn" id="quiz-zoom-in" aria-label="放大測驗地圖">＋</button>
+          <button class="map-ctrl-btn" id="quiz-zoom-out" aria-label="縮小測驗地圖">－</button>
+          <button class="map-ctrl-btn" id="quiz-reset" aria-label="重置測驗地圖">⟲</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STAMP ALBUM -->
+    <section id="tab-stamps" class="tab-panel">
+      <div class="row between">
+        <h1 class="h1">九州車站集章圖鑑</h1>
+        <span class="badge" id="stamps-total-badge">0 / 0 站</span>
+      </div>
+
+      <div class="card" style="background: var(--primary-soft); border-color: #B8D4F1;">
+        <div class="row between" style="margin-bottom:8px;">
+          <strong style="color: var(--primary);">九州全線點亮進度</strong>
+          <strong id="stamps-pct-text" style="color: var(--primary);">0%</strong>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="stamps-total-bar" style="width:0%"></div></div>
+        <div class="muted" style="margin-top:8px;">進度自動儲存於裝置瀏覽器 localStorage（iOS / 電腦 / Android 皆可離線保存）。</div>
+      </div>
+
+      <h2 class="h2">九州七縣制霸進度</h2>
+      <div class="card" id="pref-progress-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+      <h2 class="h2">鐵道學習稱號</h2>
+      <div class="grid-2" id="titles-grid"></div>
+
+      <h2 class="h2">已點亮電子紀念章</h2>
+      <div class="row" id="stamps-grid"></div>
+
+      <h2 class="h2">近期尋站挑戰紀錄</h2>
+      <div id="quiz-history-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </section>
+
+    <!-- TAB 4: SCANNER & TRAIN DEX -->
+    <section id="tab-scanner" class="tab-panel">
+      <div class="row between">
+        <div>
+          <h1 class="h1">列車辨識 & 九州圖鑑</h1>
+          <div class="muted">支援手機/電腦相機實拍、相簿上傳照片與影片首幀自動擷取</div>
+        </div>
+        <button class="btn btn-outline" id="open-guide-btn">📖 拍攝教學</button>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="open-webcam-btn">📷 即時相機拍攝</button>
+        <label class="btn btn-outline" for="native-camera-input">📱 系統相機快拍 (iOS/手機)</label>
+        <input id="native-camera-input" type="file" accept="image/*" capture="environment" style="display:none;" />
+        <label class="btn btn-outline" for="media-upload-input">🖼️ 上傳照片 / 影片首幀</label>
+        <input id="media-upload-input" type="file" accept="image/*,video/*" style="display:none;" />
+      </div>
+
+      <div class="card" id="scanner-preview-card" style="display:none;">
+        <div class="row" style="align-items:flex-start; gap:14px;">
+          <img id="scanner-preview-img" alt="待辨識列車照片" style="width:220px; max-width:100%; border-radius:12px; object-fit:cover; max-height:170px;" />
+          <div style="flex:1; min-width:220px;" id="scanner-result-box"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="chip active" id="dex-sub-saved">我的圖鑑收藏 (<span id="dex-saved-count">0</span>)</button>
+        <button class="chip" id="dex-sub-catalog">九州名車技術圖庫 (<span id="dex-catalog-count">12</span>)</button>
+      </div>
+
+      <div class="grid-2" id="dex-list-container"></div>
+    </section>
+
+    <!-- TAB 5: AI CONCIERGE & SETTINGS / ATTRIBUTION -->
+    <section id="tab-concierge" class="tab-panel">
+      <div class="row">
+        <button class="chip active" id="sub-btn-chat">🤖 AI 車掌導覽</button>
+        <button class="chip" id="sub-btn-settings">⚙️ API 金鑰・資料庫・授權聲明</button>
+      </div>
+
+      <div id="concierge-chat-view" style="flex:1; display:flex; flex-direction:column; gap:10px; min-height:0;">
+        <div class="chip-scroll" id="quick-chat-chips">
+          <button class="chip" data-q="博多到由布院推薦搭哪台觀光列車？">博多到由布院觀光列車？</button>
+          <button class="chip" data-q="西九州新幹線如何接力轉乘？">西九州新幹線如何轉乘？</button>
+          <button class="chip" data-q="九州哪三座城市有路面電車？">九州三大路面電車城市？</button>
+          <button class="chip" data-q="福岡地下鐵七隈線延伸到哪一站？">福岡地下鐵七隈線延伸？</button>
+        </div>
+        <div class="chat-box" id="chat-messages"></div>
+        <div class="row">
+          <input type="text" id="chat-input" placeholder="詢問九州鐵道路線、轉乘或觀光列車…" style="flex:1;" />
+          <button class="btn" id="chat-send-btn">送出</button>
+        </div>
+      </div>
+
+      <div id="concierge-settings-view" style="display:none; flex-direction:column; gap:14px;">
+        <div class="card">
+          <h2 class="h2">Gemini AI 功能設定（選填，僅存於本機瀏覽器）</h2>
+          <p class="muted">網頁版為保護金鑰不內嵌於 HTML 原始碼中。若您需在跨平台網頁使用「即時列車照片 AI 辨識」、「AI 車站百科」與「AI 車掌對話」，可填入您自己的 Gemini API Key（僅保存在此裝置的 localStorage）。</p>
+          <div class="row">
+            <input type="password" id="gemini-key-input" placeholder="貼上 Gemini API Key (AIza...)" style="flex:1;" />
+            <button class="btn" id="save-gemini-key-btn">儲存金鑰</button>
+            <button class="btn btn-outline" id="clear-gemini-key-btn">清除</button>
+          </div>
+          <div id="gemini-key-status" class="muted" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="h2">本機資料記憶與學習進度管理</h2>
+          <p id="dataset-stats-text" class="muted"></p>
+          <div class="row">
+            <button class="btn btn-outline" id="export-progress-btn">匯出學習進度 JSON</button>
+            <button class="btn btn-crimson" id="reset-progress-btn">重置集章與圖鑑紀錄</button>
+          </div>
+        </div>
+
+        <div class="card-soft">
+          <h2 class="h2">隱私權政策與影像使用授權說明</h2>
+          <p class="muted">
+            1. 跨平台零權限取用：相機與相簿僅於您主動點擊拍攝或選取檔案時由瀏覽器讀取；影片上傳時會在您裝置端透過 HTML5 Canvas 自動擷取首幀。<br />
+            2. 影像與學習資料保存：集章、測驗分數與圖鑑縮圖均儲存於您裝置瀏覽器的 localStorage；僅在您主動填入 Gemini Key 並送出辨識時，壓縮後的列車影格才會傳送至 Google Gemini API 進行車型判讀。<br />
+            3. 拍攝安全與影像權益：於月台拍攝列車請嚴守鐵道公司安全規定，勿使用閃光燈或跨越安全線。
+          </p>
+        </div>
+
+        <div class="card">
+          <h2 class="h2">官方資料來源與 CC BY 4.0 授權標示</h2>
+          <p style="font-weight:700; margin-bottom:4px;">出典：国土交通省「国土数値情報（鉄道データ N02・駅別乗降客数データ S12）」(CC BY 4.0) を加工して作成</p>
+          <p class="muted" style="margin:0;">
+            統計出處：JR九州（乗車人員）、JR西日本、西日本鉄道（乗降人員）、福岡市交通局（福岡市地下鉄 乗車人員）、北九州高速鉄道、肥薩おれんじ鉄道、南阿蘇鉄道、松浦鉄道、島原鉄道、くま川鉄道、平成筑豊鉄道、長崎電気軌道、熊本市交通局、鹿児島市交通局及国土交通省九州運輸局統計要覧。<br />
+            ※ 系統已嚴格區分「乗車人員（僅上車）」與「乗降人員（上＋下車）」口徑，並限定於日本九州七縣國土範圍。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Bottom Bar -->
+    <nav class="bottom-nav" aria-label="行動版導覽列">
+      <button class="bottom-btn active" data-tab="explore"><span>🗺️</span><span>探索</span></button>
+      <button class="bottom-btn" data-tab="quiz"><span>🎯</span><span>尋站</span></button>
+      <button class="bottom-btn" data-tab="stamps"><span>🏆</span><span>集章</span></button>
+      <button class="bottom-btn" data-tab="scanner"><span>📷</span><span>辨識</span></button>
+      <button class="bottom-btn" data-tab="concierge"><span>🤖</span><span>車掌</span></button>
+    </nav>
+  </main>
+</div>
+
+<!-- MODAL SHEET -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="row between" style="margin-bottom:10px;">
+      <h2 class="h2" id="modal-title">詳細資訊</h2>
+      <button class="btn btn-outline" id="modal-close-btn" style="min-height:36px; padding:4px 12px;">關閉</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- LIVE WEBCAM MODAL -->
+<div class="modal-backdrop" id="webcam-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="row between" style="margin-bottom:10px;">
+      <h2 class="h2">即時相機實拍</h2>
+      <button class="btn btn-outline" id="webcam-close-btn" style="min-height:36px; padding:4px 12px;">關閉</button>
+    </div>
+    <video id="webcam-video" autoplay playsinline muted style="width:100%; border-radius:14px; background:#000; max-height:360px;"></video>
+    <div class="row" style="margin-top:12px; justify-content:center;">
+      <button class="btn" id="webcam-capture-btn">📸 拍照送出辨識</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KYUSHU_DATA = {"metadata": {"region": "Kyushu, Japan", "bbox": {"minLat": 31.0, "maxLat": 34.0, "minLon": 129.4, "maxLon": 132.1}, "sources": ["国土交通省 国土数値情報 N02（鉄道データ）(CC BY 4.0)", "国土交通省 国土数値情報 S12（駅別乗降客数データ）(CC BY 4.0)", "九州旅客鉄道（JR九州）交通・営業データ 2025年度", "西日本鉄道（西鉄）鉄道事業 2025年度駅別乗降人員", "福岡市地下鉄 運輸実績（令和7年度）", "九州運輸局 令和7年度 九州運輸要覧"]}, "kyushuCoastline": [[33.947, 130.962], [33.905, 130.815], [33.885, 130.675], [33.76, 130.46], [33.665, 130.295], [33.595, 130.215], [33.535, 130.085], [33.445, 129.965], [33.36, 129.83], [33.335, 129.555], [33.175, 129.625], [33.155, 129.725], [33.04, 129.69], [32.91, 129.74], [32.755, 129.825], [32.63, 129.78], [32.66, 129.875], [32.785, 129.975], [32.84, 130.065], [32.765, 130.195], [32.66, 130.365], [32.785, 130.365], [32.915, 130.235], [33.085, 130.22], [33.17, 130.39], [33.025, 130.44], [32.875, 130.575], [32.66, 130.625], [32.51, 130.585], [32.23, 130.405], [32.06, 130.285], [31.835, 130.205], [31.595, 130.295], [31.415, 130.18], [31.265, 130.31], [31.195, 130.555], [31.28, 130.655], [31.575, 130.57], [31.665, 130.68], [31.56, 130.765], [31.345, 130.745], [31.125, 130.665], [31.195, 130.895], [31.375, 131.035], [31.585, 131.345], [31.835, 131.46], [32.165, 131.555], [32.435, 131.665], [32.685, 131.805], [32.95, 131.915], [33.175, 131.895], [33.245, 131.66], [33.365, 131.52], [33.545, 131.715], [33.685, 131.54], [33.605, 131.225], [33.765, 131.02], [33.89, 131.015], [33.947, 130.962]], "prefectureBorders": [{"name": "福岡縣", "points": [[33.947, 130.962], [33.885, 130.675], [33.595, 130.215], [33.445, 130.18], [33.31, 130.46], [33.035, 130.455], [33.17, 130.75], [33.445, 130.93], [33.59, 131.195], [33.89, 131.015], [33.947, 130.962]]}, {"name": "佐賀縣", "points": [[33.535, 130.085], [33.445, 129.965], [33.36, 129.83], [33.175, 129.85], [33.035, 130.055], [33.085, 130.22], [33.17, 130.39], [33.31, 130.46], [33.445, 130.18], [33.535, 130.085]]}, {"name": "長崎縣", "points": [[33.36, 129.83], [33.335, 129.555], [33.155, 129.725], [32.91, 129.74], [32.63, 129.78], [32.765, 130.195], [32.66, 130.365], [32.915, 130.235], [33.035, 130.055], [33.175, 129.85], [33.36, 129.83]]}, {"name": "熊本縣", "points": [[33.17, 130.75], [33.035, 130.455], [32.875, 130.575], [32.51, 130.585], [32.23, 130.405], [32.11, 130.65], [32.21, 130.985], [32.66, 131.125], [32.965, 131.185], [33.155, 130.975], [33.17, 130.75]]}, {"name": "大分縣", "points": [[33.685, 131.54], [33.605, 131.225], [33.59, 131.195], [33.445, 130.93], [33.17, 130.75], [33.155, 130.975], [32.965, 131.185], [32.765, 131.58], [32.95, 131.915], [33.245, 131.66], [33.545, 131.715], [33.685, 131.54]]}, {"name": "宮崎縣", "points": [[32.765, 131.58], [32.965, 131.185], [32.66, 131.125], [32.21, 130.985], [32.02, 130.865], [31.72, 130.925], [31.375, 131.035], [31.585, 131.345], [32.165, 131.555], [32.685, 131.805], [32.765, 131.58]]}, {"name": "鹿兒島縣", "points": [[32.23, 130.405], [32.06, 130.285], [31.595, 130.295], [31.265, 130.31], [31.195, 130.555], [31.575, 130.57], [31.345, 130.745], [31.125, 130.665], [31.375, 131.035], [31.72, 130.925], [32.02, 130.865], [32.11, 130.65], [32.23, 130.405]]}], "companies": [{"id": "jr_kyushu", "nameJa": "九州旅客鉄道", "nameZh": "JR九州", "category": "JR", "colorHex": "#C8102E"}, {"id": "jr_west", "nameJa": "西日本旅客鉄道", "nameZh": "JR西日本", "category": "JR", "colorHex": "#0072BC"}, {"id": "nishitetsu", "nameJa": "西日本鉄道", "nameZh": "西日本鐵道（西鐵）", "category": "PRIVATE", "colorHex": "#008B5D"}, {"id": "fukuoka_subway", "nameJa": "福岡市交通局", "nameZh": "福岡市地下鐵", "category": "SUBWAY", "colorHex": "#0078C8"}, {"id": "kitakyushu_mono", "nameJa": "北九州高速鉄道", "nameZh": "北九州單軌", "category": "TRAM_MONO", "colorHex": "#009999"}, {"id": "minami_aso", "nameJa": "南阿蘇鉄道", "nameZh": "南阿蘇鐵道", "category": "LOCAL", "colorHex": "#2E7D32"}, {"id": "matsuura", "nameJa": "松浦鉄道", "nameZh": "松浦鐵道", "category": "LOCAL", "colorHex": "#00897B"}, {"id": "shimabara", "nameJa": "島原鉄道", "nameZh": "島原鐵道", "category": "LOCAL", "colorHex": "#E65100"}, {"id": "hisatsu_orange", "nameJa": "肥薩おれんじ鉄道", "nameZh": "肥薩橙鐵道", "category": "LOCAL", "colorHex": "#EF6C00"}, {"id": "heichiku", "nameJa": "平成筑豊鉄道", "nameZh": "平成筑豐鐵道", "category": "LOCAL", "colorHex": "#6A1B9A"}, {"id": "amagi", "nameJa": "甘木鉄道", "nameZh": "甘木鐵道", "category": "LOCAL", "colorHex": "#AD1457"}, {"id": "kumagawa", "nameJa": "くま川鉄道", "nameZh": "球磨川鐵道", "category": "LOCAL", "colorHex": "#558B2F"}, {"id": "kumamoto_dentetsu", "nameJa": "熊本電気鉄道", "nameZh": "熊本電氣鐵道", "category": "LOCAL", "colorHex": "#1565C0"}, {"id": "nagasaki_tram", "nameJa": "長崎電気軌道", "nameZh": "長崎電氣軌道", "category": "TRAM_MONO", "colorHex": "#D84315"}, {"id": "kumamoto_tram", "nameJa": "熊本市交通局", "nameZh": "熊本市電", "category": "TRAM_MONO", "colorHex": "#00838F"}, {"id": "kagoshima_tram", "nameJa": "鹿児島市交通局", "nameZh": "鹿兒島市電", "category": "TRAM_MONO", "colorHex": "#B71C1C"}], "lines": [{"id": "kyushu_shinkansen", "companyId": "jr_kyushu", "nameJa": "九州新幹線", "nameZh": "九州新幹線", "type": "SHINKANSEN", "minZoom": "nation", "colorHex": "#C8102E", "stationIds": ["hakata", "shintos", "kurume", "chikugo_funagoya", "shin_omuta", "shin_tamana", "kumamoto", "shin_yatsushiro", "shin_minamata", "izumi", "sendai", "kagoshima_chuo"]}, {"id": "sanyo_shinkansen_kyushu", "companyId": "jr_west", "nameJa": "山陽新幹線（九州区間）", "nameZh": "山陽新幹線（小倉–博多）", "type": "SHINKANSEN", "minZoom": "nation", "colorHex": "#005BAC", "stationIds": ["kokura", "hakata"]}, {"id": "hakataminami_line", "companyId": "jr_west", "nameJa": "博多南線", "nameZh": "博多南線（JR西日本）", "type": "JR_LOCAL", "minZoom": "city", "colorHex": "#0072BC", "stationIds": ["hakata", "hakataminami"]}, {"id": "nishikyushu_shinkansen", "companyId": "jr_kyushu", "nameJa": "西九州新幹線", "nameZh": "西九州新幹線", "type": "SHINKANSEN", "minZoom": "nation", "colorHex": "#D81B38", "stationIds": ["takeo_onsen", "ureshino_onsen", "shin_omura", "isahaya", "nagasaki"]}, {"id": "kagoshima_main", "companyId": "jr_kyushu", "nameJa": "鹿児島本線", "nameZh": "鹿兒島本線", "type": "JR_MAIN", "minZoom": "region", "colorHex": "#E53935", "stationIds": ["mojiko", "kokura", "oriori", "hakata", "tosu", "kurume", "omuta", "kumamoto", "uto", "yatsushiro"]}, {"id": "nippo_main", "companyId": "jr_kyushu", "nameJa": "日豊本線", "nameZh": "日豐本線", "type": "JR_MAIN", "minZoom": "region", "colorHex": "#1E88E5", "stationIds": ["kokura", "nakatsu", "usa", "beppu", "oita", "saiki", "nobeoka", "miyazaki", "miyazaki_airport", "kokubu", "kagoshima_chuo"]}, {"id": "kyudai_main", "companyId": "jr_kyushu", "nameJa": "久大本線（ゆふ高原線）", "nameZh": "久大本線", "type": "JR_MAIN", "minZoom": "region", "colorHex": "#43A047", "stationIds": ["kurume", "hita", "bungo_mori", "yufuin", "oita"]}, {"id": "hohi_main", "companyId": "jr_kyushu", "nameJa": "豊肥本線（阿蘇高原線）", "nameZh": "豐肥本線", "type": "JR_MAIN", "minZoom": "region", "colorHex": "#F4511E", "stationIds": ["kumamoto", "suizenji", "tateno", "aso", "miyaji", "bungo_taketa", "oita"]}, {"id": "sasebo_nagasaki", "companyId": "jr_kyushu", "nameJa": "長崎本線・佐世保線", "nameZh": "長崎本線・佐世保線（接力區間）", "type": "JR_MAIN", "minZoom": "region", "colorHex": "#FB8C00", "stationIds": ["tosu", "shin_tosu_jr", "saga", "kohoku", "takeo_onsen", "haiki", "sasebo"]}, {"id": "nagasaki_main_east", "companyId": "jr_kyushu", "nameJa": "長崎本線（有明海側）", "nameZh": "長崎本線（江北–諫早）", "type": "JR_MAIN", "minZoom": "city", "colorHex": "#FF7043", "stationIds": ["kohoku", "hizen_kashima", "isahaya", "nagasaki"]}, {"id": "ibusuki_makurazaki", "companyId": "jr_kyushu", "nameJa": "指宿枕崎線", "nameZh": "指宿枕崎線", "type": "JR_LOCAL", "minZoom": "city", "colorHex": "#FDD835", "stationIds": ["kagoshima_chuo", "ibusuki", "nishioyama", "makurazaki"]}, {"id": "misumi_line", "companyId": "jr_kyushu", "nameJa": "三角線（あまくさみすみ線）", "nameZh": "三角線", "type": "JR_LOCAL", "minZoom": "city", "colorHex": "#8E24AA", "stationIds": ["kumamoto", "uto", "misumi"]}, {"id": "nishitetsu_tenjin_omuta", "companyId": "nishitetsu", "nameJa": "西鉄天神大牟田線", "nameZh": "西鐵天神大牟田線", "type": "PRIVATE", "minZoom": "city", "colorHex": "#008B5D", "stationIds": ["nishitetsu_fukuoka", "yakuin", "nishitetsu_futsukaichi", "nishitetsu_kurume", "nishitetsu_yanagawa", "omuta"]}, {"id": "nishitetsu_dazaifu", "companyId": "nishitetsu", "nameJa": "西鉄太宰府線", "nameZh": "西鐵太宰府線", "type": "PRIVATE", "minZoom": "city", "colorHex": "#26A69A", "stationIds": ["nishitetsu_futsukaichi", "dazaifu"]}, {"id": "fukuoka_kuko", "companyId": "fukuoka_subway", "nameJa": "福岡市地下鉄空港線", "nameZh": "福岡市地下鐵空港線", "type": "SUBWAY", "minZoom": "city", "colorHex": "#F57C00", "stationIds": ["meinohama", "tenjin", "nakasu_kawabata", "hakata", "fukuoka_airport"]}, {"id": "fukuoka_nanakuma", "companyId": "fukuoka_subway", "nameJa": "福岡市地下鉄七隈線", "nameZh": "福岡市地下鐵七隈線", "type": "SUBWAY", "minZoom": "city", "colorHex": "#00897B", "stationIds": ["hashimoto", "tenjin_minami", "kushida_jinja", "hakata"]}, {"id": "kitakyushu_monorail", "companyId": "kitakyushu_mono", "nameJa": "北九州モノレール小倉線", "nameZh": "北九州單軌小倉線", "type": "TRAM_MONO", "minZoom": "block", "colorHex": "#009999", "stationIds": ["kokura", "kikugaoka"]}, {"id": "minami_aso_line", "companyId": "minami_aso", "nameJa": "南阿蘇鉄道高森線", "nameZh": "南阿蘇鐵道高森線", "type": "LOCAL", "minZoom": "block", "colorHex": "#2E7D32", "stationIds": ["tateno", "nakamatsu", "takamori"]}, {"id": "matsuura_nishi_kyushu", "companyId": "matsuura", "nameJa": "松浦鉄道西九州線", "nameZh": "松浦鐵道西九州線", "type": "LOCAL", "minZoom": "block", "colorHex": "#00897B", "stationIds": ["arita", "imari", "tabira_hiradoguchi", "sasebo"]}, {"id": "shimabara_line", "companyId": "shimabara", "nameJa": "島原鉄道線", "nameZh": "島原鐵道線", "type": "LOCAL", "minZoom": "block", "colorHex": "#E65100", "stationIds": ["isahaya", "omisaki", "shimabara"]}, {"id": "hisatsu_orange_line", "companyId": "hisatsu_orange", "nameJa": "肥薩おれんじ鉄道線", "nameZh": "肥薩橙鐵道線", "type": "LOCAL", "minZoom": "block", "colorHex": "#EF6C00", "stationIds": ["yatsushiro", "minamata", "izumi", "sendai"]}, {"id": "heichiku_itoda_ita", "companyId": "heichiku", "nameJa": "平成筑豊鉄道伊田・田川線", "nameZh": "平成筑豐鐵道", "type": "LOCAL", "minZoom": "block", "colorHex": "#6A1B9A", "stationIds": ["nogata", "tagawa_ita", "yukuhashi"]}, {"id": "amagi_line", "companyId": "amagi", "nameJa": "甘木鉄道甘木線", "nameZh": "甘木鐵道甘木線", "type": "LOCAL", "minZoom": "block", "colorHex": "#AD1457", "stationIds": ["kiyama", "amagi"]}, {"id": "kumagawa_line", "companyId": "kumagawa", "nameJa": "くま川鉄道湯前線", "nameZh": "球磨川鐵道湯前線", "type": "LOCAL", "minZoom": "block", "colorHex": "#558B2F", "stationIds": ["hitoyoshi_onsen", "yunomae"]}, {"id": "kumamoto_dentetsu_line", "companyId": "kumamoto_dentetsu", "nameJa": "熊本電気鉄道菊池線", "nameZh": "熊本電鐵菊池線", "type": "LOCAL", "minZoom": "block", "colorHex": "#1565C0", "stationIds": ["kami_kumamoto", "miyoshibashi"]}, {"id": "nagasaki_tram_line", "companyId": "nagasaki_tram", "nameJa": "長崎電気軌道1系統", "nameZh": "長崎電氣軌道", "type": "TRAM_MONO", "minZoom": "block", "colorHex": "#D84315", "stationIds": ["nagasaki_ekimae", "shinchi_chinatown", "sofukuji"]}, {"id": "kumamoto_tram_line", "companyId": "kumamoto_tram", "nameJa": "熊本市電A系統", "nameZh": "熊本市電", "type": "TRAM_MONO", "minZoom": "block", "colorHex": "#00838F", "stationIds": ["kumamoto_ekimae", "torichosuji", "kengunmachi"]}, {"id": "kagoshima_tram_line", "companyId": "kagoshima_tram", "nameJa": "鹿児島市電1・2系統", "nameZh": "鹿兒島市電", "type": "TRAM_MONO", "minZoom": "block", "colorHex": "#B71C1C", "stationIds": ["kagoshima_chuo_ekimae", "tenmonkandori", "taniyama_tram"]}], "stations": [{"id": "hakata", "nameJa": "博多", "nameZh": "博多", "kana": "はかた", "romaji": "Hakata", "lat": 33.5897, "lon": 130.4207, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 124992, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["みずほ・さくら・つばめ", "ゆふいんの森", "ソニック", "36ぷらす3"], "triviaSummary": "九州最大鐵道樞紐，匯聚九州新幹線、山陽新幹線、JR在來線與福岡市地下鐵空港線及七隈線。"}, {"id": "kokura", "nameJa": "小倉", "nameZh": "小倉", "kana": "こくら", "romaji": "Kokura", "lat": 33.8868, "lon": 130.8825, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 34820, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["のぞみ・みずほ", "ソニック", "にちりんシーガイア"], "triviaSummary": "本州與九州的門戶大站，山陽新幹線與北九州單軌貫穿站體大廳。"}, {"id": "mojiko", "nameJa": "門司港", "nameZh": "門司港", "kana": "もじこう", "romaji": "Mojiko", "lat": 33.9453, "lon": 130.9616, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 5120, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["九州鉄道記念館", "潮風号"], "triviaSummary": "鹿兒島本線0哩起點，保留大正時期文藝復興風格木造站舍與國指定重要文化財。"}, {"id": "shintos", "nameJa": "新鳥栖", "nameZh": "新鳥栖", "kana": "しんとす", "romaji": "Shin-Tosu", "lat": 33.3705, "lon": 130.4912, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 2860, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["さくら", "リレーかもめ", "みどり"], "triviaSummary": "九州新幹線與長崎本線交會的十字路口，也是前往佐賀與西九州的重要轉乘門戶。"}, {"id": "tosu", "nameJa": "鳥栖", "nameZh": "鳥栖", "kana": "とす", "romaji": "Tosu", "lat": 33.3724, "lon": 130.5194, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 7210, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["リレーかもめ", "かささぎ"], "triviaSummary": "鹿兒島本線與長崎本線分歧的百年鐵道要衝，以中央軒「焼麦・かしわめし」站弁聞名。"}, {"id": "kurume", "nameJa": "久留米", "nameZh": "久留米", "kana": "くるめ", "romaji": "Kurume", "lat": 33.3198, "lon": 130.5015, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 7680, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["さくら", "ゆふいんの森", "ゆふ"], "triviaSummary": "筑後地區核心車站，九州新幹線停靠此站並可轉乘久大本線前往日田、由布院與大分。"}, {"id": "chikugo_funagoya", "nameJa": "筑後船小屋", "nameZh": "筑後船小屋", "kana": "ちくごふなごや", "romaji": "Chikugo-Funagoya", "lat": 33.1778, "lon": 130.4903, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1320, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["つばめ"], "triviaSummary": "鄰近矢部川與福岡軟銀鷹二軍主場筑後公園的新幹線車站。"}, {"id": "shin_omuta", "nameJa": "新大牟田", "nameZh": "新大牟田", "kana": "しんおおむた", "romaji": "Shin-Omuta", "lat": 33.0631, "lon": 130.491, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1080, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["つばめ"], "triviaSummary": "位於福岡縣南端大牟田市東部的九州新幹線車站。"}, {"id": "shin_tamana", "nameJa": "新玉名", "nameZh": "新玉名", "kana": "しんたまな", "romaji": "Shin-Tamana", "lat": 32.9481, "lon": 130.5762, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 780, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["つばめ"], "triviaSummary": "通往玉名溫泉與菊池川流域的九州新幹線車站，車站大廳採用熊本天然杉木打造。"}, {"id": "kumamoto", "nameJa": "熊本", "nameZh": "熊本", "kana": "くまもと", "romaji": "Kumamoto", "lat": 32.7902, "lon": 130.6889, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 28450, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["みずほ・さくら", "あそぼーい！", "A列車で行こう", "かわせみ やませみ"], "triviaSummary": "熊本縣最大車站，由建築師安藤忠雄設計「武者返」意象白色站體，並可轉乘熊本市電與豐肥本線。"}, {"id": "shin_yatsushiro", "nameJa": "新八代", "nameZh": "新八代", "kana": "しんやつしろ", "romaji": "Shin-Yatsushiro", "lat": 32.5173, "lon": 130.6345, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1790, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["さくら", "つばめ"], "triviaSummary": "2004年九州新幹線南段首通時的北端接力樞紐，至今仍為八代地區重要轉乘站。"}, {"id": "shin_minamata", "nameJa": "新水俣", "nameZh": "新水俣", "kana": "しんみなまた", "romaji": "Shin-Minamata", "lat": 32.2127, "lon": 130.4272, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 520, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["つばめ", "おれんじ食堂"], "triviaSummary": "可轉乘肥薩橙鐵道欣賞不知火海夕陽的新幹線車站。"}, {"id": "izumi", "nameJa": "出水", "nameZh": "出水", "kana": "いずみ", "romaji": "Izumi", "lat": 32.0897, "lon": 130.3589, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1310, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": true, "specialTrains": ["さくら", "つばめ", "おれんじ食堂"], "triviaSummary": "以萬隻白頭鶴冬季棲息聞名的鹿兒島北部車站，九州新幹線與肥薩橙鐵道共構。"}, {"id": "sendai", "nameJa": "川内", "nameZh": "川內", "kana": "せんだい", "romaji": "Sendai", "lat": 31.8136, "lon": 130.3125, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 3450, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["さくら", "つばめ"], "triviaSummary": "薩摩川內市核心站，九州新幹線與肥薩橙鐵道南端終點連接站。"}, {"id": "kagoshima_chuo", "nameJa": "鹿児島中央", "nameZh": "鹿兒島中央", "kana": "かごしまちゅうおう", "romaji": "Kagoshima-Chuo", "lat": 31.5838, "lon": 130.5416, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 22340, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["みずほ・さくら", "指宿のたまて箱", "きりしま", "36ぷらす3"], "triviaSummary": "日本新幹線路網最南端終點站！舊稱西鹿兒島站，可轉乘指宿枕崎線與鹿兒島市電。"}, {"id": "hakataminami", "nameJa": "博多南", "nameZh": "博多南", "kana": "はかたみなみ", "romaji": "Hakataminami", "lat": 33.5197, "lon": 130.4368, "prefecture": "福岡縣", "primaryCompanyId": "jr_west", "dailyPassengers": 13900, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "国土数値情報 S12", "lodLevel": "city", "major": true, "specialTrains": ["新幹線車両在来線特急（博多南線）"], "triviaSummary": "極具特色的「JR西日本」九州境內在來線！利用新幹線回送線載客，僅花330日圓即可體驗新幹線列車通勤。"}, {"id": "takeo_onsen", "nameJa": "武雄温泉", "nameZh": "武雄溫泉", "kana": "たけおおんせん", "romaji": "Takeo-Onsen", "lat": 33.1967, "lon": 130.0238, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 3240, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["西九州新幹線 かもめ", "リレーかもめ", "ふたつ星4047"], "triviaSummary": "全國唯一的「新幹線與在來線同月台對面轉乘（対面乗換）」接力樞紐！連接博多方面特急與西九州新幹線。"}, {"id": "ureshino_onsen", "nameJa": "嬉野温泉", "nameZh": "嬉野溫泉", "kana": "うれしのおんせん", "romaji": "Ureshino-Onsen", "lat": 33.1059, "lon": 129.9972, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 590, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["かもめ"], "triviaSummary": "2022年隨西九州新幹線開業的新設車站，步行可達日本三大美肌之湯「嬉野溫泉」與茶田。"}, {"id": "shin_omura", "nameJa": "新大村", "nameZh": "新大村", "kana": "しんおおむら", "romaji": "Shin-Omura", "lat": 32.9277, "lon": 129.9617, "prefecture": "長崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1140, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["かもめ"], "triviaSummary": "鄰近長崎機場與大村線的新幹線轉乘站。"}, {"id": "isahaya", "nameJa": "諫早", "nameZh": "諫早", "kana": "いさはや", "romaji": "Isahaya", "lat": 32.8515, "lon": 130.0413, "prefecture": "長崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 5610, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["かもめ", "ふたつ星4047"], "triviaSummary": "長崎縣中部鐵道十字路口，匯集西九州新幹線、JR長崎本線、大村線與島原鐵道。"}, {"id": "nagasaki", "nameJa": "長崎", "nameZh": "長崎", "kana": "ながさき", "romaji": "Nagasaki", "lat": 32.7524, "lon": 129.8705, "prefecture": "長崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 11920, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["かもめ", "ふたつ星4047", "36ぷらす3"], "triviaSummary": "西九州新幹線終點站，港灣旁全新高架站體緊鄰出島、稻佐山與長崎電氣軌道。"}, {"id": "saga", "nameJa": "佐賀", "nameZh": "佐賀", "kana": "さが", "romaji": "Saga", "lat": 33.2644, "lon": 130.2974, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 11850, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["リレーかもめ", "みどり", "ハウステンボス"], "triviaSummary": "佐賀縣代表大站，每年秋季佐賀國際熱氣球節期間湧入大量鐵道與航空迷。"}, {"id": "kohoku", "nameJa": "江北", "nameZh": "江北", "kana": "こうほく", "romaji": "Kohoku", "lat": 33.2156, "lon": 130.1613, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1280, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": true, "specialTrains": ["リレーかもめ", "ふたつ星4047"], "triviaSummary": "舊稱肥前山口站！2022年隨西九州新幹線通車更名為江北站，是長崎本線與佐世保線分歧要衝。"}, {"id": "hizen_kashima", "nameJa": "肥前鹿島", "nameZh": "肥前鹿島", "kana": "ひぜんかしま", "romaji": "Hizen-Kashima", "lat": 33.1112, "lon": 130.0977, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1020, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["ふたつ星4047", "かささぎ"], "triviaSummary": "日本三大稻荷「祐德稻荷神社」門戶站，江北–諫早段為上下分離由佐賀・長崎鐵道管理中心保有設施。"}, {"id": "haiki", "nameJa": "早岐", "nameZh": "早岐", "kana": "はいき", "romaji": "Haiki", "lat": 33.1332, "lon": 129.7988, "prefecture": "長崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 2290, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["みどり", "ハウステンボス", "ふたつ星4047"], "triviaSummary": "佐世保線與大村線交會的Switchback折返名站，所有開往佐世保的特急都會在此調頭。"}, {"id": "sasebo", "nameJa": "佐世保", "nameZh": "佐世保", "kana": "させぼ", "romaji": "Sasebo", "lat": 33.1642, "lon": 129.7262, "prefecture": "長崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 4980, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["みどり", "或る列車（過去）"], "triviaSummary": "日本本土普通鐵路最西端JR站，並與松浦鐵道西九州線共構，鄰近九十九島與佐世保港。"}, {"id": "oriori", "nameJa": "折尾", "nameZh": "折尾", "kana": "おりお", "romaji": "Orio", "lat": 33.8639, "lon": 130.7124, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 14850, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": true, "specialTrains": ["ソニック", "きらめき"], "triviaSummary": "鹿兒島本線與筑豐本線日本最早立體交差車站之一，東筑軒「かしわめし」雞肉飯便當極富盛名。"}, {"id": "omuta", "nameJa": "大牟田", "nameZh": "大牟田", "kana": "おおむた", "romaji": "Omuta", "lat": 33.0303, "lon": 130.4437, "prefecture": "福岡縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 4120, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["THE RAIL KITCHEN CHIKUGO"], "triviaSummary": "JR鹿兒島本線與西鐵天神大牟田線南端終點的雙鐵共構站，曾為三池煤礦重鎮。"}, {"id": "uto", "nameJa": "宇土", "nameZh": "宇土", "kana": "うと", "romaji": "Uto", "lat": 32.6956, "lon": 130.665, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 2150, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["A列車で行こう"], "triviaSummary": "鹿兒島本線與三角線的分歧點，搭乘「坐A列車去吧」前往天草的起點分支。"}, {"id": "misumi", "nameJa": "三角", "nameZh": "三角", "kana": "みすみ", "romaji": "Misumi", "lat": 32.6074, "lon": 130.4694, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 410, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["A列車で行こう"], "triviaSummary": "三角線終點站，車站洋溢歐風教堂彩繪玻璃質感，出站即是前往天草的三角西港與天草寶島線碼頭。"}, {"id": "yatsushiro", "nameJa": "八代", "nameZh": "八代", "kana": "やつしろ", "romaji": "Yatsushiro", "lat": 32.5029, "lon": 130.6209, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 2540, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["かわせみ やませみ", "おれんじ食堂"], "triviaSummary": "JR鹿兒島本線、肥薩線與第三部門肥薩橙鐵道的交會起點站。"}, {"id": "nakatsu", "nameJa": "中津", "nameZh": "中津", "kana": "なかつ", "romaji": "Nakatsu", "lat": 33.5988, "lon": 131.1887, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 3210, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["ソニック"], "triviaSummary": "大分縣北端城下町車站，以福澤諭吉舊居與中津炸雞聞名。"}, {"id": "usa", "nameJa": "宇佐", "nameZh": "宇佐", "kana": "うさ", "romaji": "Usa", "lat": 33.5381, "lon": 131.3728, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 610, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["ソニック"], "triviaSummary": "全國四萬多座八幡社總本宮「宇佐神宮」的門戶車站，羅馬字站牌「USA」常成為旅人打卡熱點。"}, {"id": "beppu", "nameJa": "別府", "nameZh": "別府", "kana": "べっぷ", "romaji": "Beppu", "lat": 33.2793, "lon": 131.5002, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 6420, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["ソニック", "ゆふいんの森"], "triviaSummary": "日本湧泉量第一的溫泉都市中心站，站前即可體驗「手湯」溫泉。"}, {"id": "oita", "nameJa": "大分", "nameZh": "大分", "kana": "おおいた", "romaji": "Oita", "lat": 33.2329, "lon": 131.6064, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 18750, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["ソニック", "ゆふいんの森", "あそぼーい！", "36ぷらす3"], "triviaSummary": "東九州最大鐵道樞紐，日豐本線、久大本線與豐肥本線在此匯聚，高架共構站體由水戶岡銳治監修。"}, {"id": "saiki", "nameJa": "佐伯", "nameZh": "佐伯", "kana": "さいき", "romaji": "Saiki", "lat": 32.9702, "lon": 131.9022, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1120, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["にちりん", "36ぷらす3"], "triviaSummary": "大分縣南部漁港城市，日豐本線「宗太郎越」山岳秘境區間北側起點。"}, {"id": "nobeoka", "nameJa": "延岡", "nameZh": "延岡", "kana": "のべおか", "romaji": "Nobeoka", "lat": 32.5898, "lon": 131.6731, "prefecture": "宮崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1540, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["ひゅうが", "にちりん", "36ぷらす3"], "triviaSummary": "宮崎縣北部工商業中心站，站舍「encross」由建築師乾久美子設計，獲獎無數。"}, {"id": "miyazaki", "nameJa": "宮崎", "nameZh": "宮崎", "kana": "みやざき", "romaji": "Miyazaki", "lat": 31.9158, "lon": 131.4321, "prefecture": "宮崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 5620, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "nation", "major": true, "specialTrains": ["にちりん", "海幸山幸", "36ぷらす3"], "triviaSummary": "南國宮崎縣代表車站，站前種滿棕櫚樹，是觀光列車「海幸山幸」前往日南海岸的出發站。"}, {"id": "miyazaki_airport", "nameJa": "宮崎空港", "nameZh": "宮崎機場", "kana": "みやざきくうこう", "romaji": "Miyazaki-Airport", "lat": 31.8772, "lon": 131.4486, "prefecture": "宮崎縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1410, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["にちりんシーガイア"], "triviaSummary": "直結宮崎九重葛機場航廈的JR機場支線終點站。"}, {"id": "kokubu", "nameJa": "国分", "nameZh": "國分", "kana": "こくぶ", "romaji": "Kokubu", "lat": 31.7437, "lon": 130.7662, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1730, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["きりしま"], "triviaSummary": "霧島市主要車站，鄰近鹿兒島機場巴士與大隅國分寺遺址。"}, {"id": "hita", "nameJa": "日田", "nameZh": "日田", "kana": "ひた", "romaji": "Hita", "lat": 33.3168, "lon": 130.9383, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 1150, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["ゆふいんの森", "かんぱち・いちろく"], "triviaSummary": "有「九州小京都」豆田町之稱的久大本線重鎮，也是進擊的巨人作者諫山創故鄉。"}, {"id": "bungo_mori", "nameJa": "豊後森", "nameZh": "豐後森", "kana": "ぶんごもり", "romaji": "Bungo-Mori", "lat": 33.2797, "lon": 131.1538, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 420, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["ゆふいんの森"], "triviaSummary": "保留九州唯一現存「扇形機關車庫」與轉車盤的鐵道文化遺產重地。"}, {"id": "yufuin", "nameJa": "由布院", "nameZh": "由布院", "kana": "ゆふいん", "romaji": "Yufuin", "lat": 33.2623, "lon": 131.355, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 2180, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["ゆふいんの森", "或る列車", "ゆふ"], "triviaSummary": "建築大師磯崎新設計黑色挑高木造站舍，遠眺由布岳，是「由布院之森」觀光列車的人氣勝地。"}, {"id": "suizenji", "nameJa": "水前寺", "nameZh": "水前寺", "kana": "すいぜんじ", "romaji": "Suizenji", "lat": 32.7945, "lon": 130.7289, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 3890, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["あそぼーい！"], "triviaSummary": "鄰近名勝水前寺成趣園與熊本縣廳的豐肥本線市區車站。"}, {"id": "tateno", "nameJa": "立野", "nameZh": "立野", "kana": "たての", "romaji": "Tateno", "lat": 32.878, "lon": 130.9539, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 320, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "国土数値情報 S12", "lodLevel": "city", "major": true, "specialTrains": ["あそぼーい！", "トロッコ列車ゆうすげ号"], "triviaSummary": "阿蘇火山口外輪山峽谷的著名「Z字形折返線（Switchback）」車站，也是南阿蘇鐵道轉乘起點。"}, {"id": "aso", "nameJa": "阿蘇", "nameZh": "阿蘇", "kana": "あそ", "romaji": "Aso", "lat": 32.9363, "lon": 131.0804, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 680, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["あそぼーい！", "九州横断特急", "36ぷらす3"], "triviaSummary": "深入世界最大級阿蘇破火山口的中心站，站舍內設有「小黑（KURO）」犬長站長室與道之驛。"}, {"id": "miyaji", "nameJa": "宮地", "nameZh": "宮地", "kana": "みやじ", "romaji": "Miyaji", "lat": 32.9355, "lon": 131.1328, "prefecture": "熊本縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 390, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["あそぼーい！"], "triviaSummary": "阿蘇神社門戶站，同時也是觀光特急「阿蘇男孩！」折返停靠站。"}, {"id": "bungo_taketa", "nameJa": "豊後竹田", "nameZh": "豐後竹田", "kana": "ぶんごたけた", "romaji": "Bungo-Taketa", "lat": 32.9718, "lon": 131.3963, "prefecture": "大分縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 350, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["九州横断特急"], "triviaSummary": "名曲《荒城之月》靈感來源「岡城跡」所在地的山間古城車站。"}, {"id": "ibusuki", "nameJa": "指宿", "nameZh": "指宿", "kana": "いぶすき", "romaji": "Ibusuki", "lat": 31.2392, "lon": 130.6422, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 780, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "region", "major": true, "specialTrains": ["指宿のたまて箱"], "triviaSummary": "南薩摩溫泉砂浴名勝站，D&S列車「指宿之玉手箱」停靠時車門會噴出白色水霧宛如浦島太郎開寶箱。"}, {"id": "nishioyama", "nameJa": "西大山", "nameZh": "西大山", "kana": "にしおおやま", "romaji": "Nishi-Oyama", "lat": 31.1904, "lon": 130.5761, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 45, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "国土数値情報 S12", "lodLevel": "city", "major": true, "specialTrains": ["指宿枕崎線普通列車"], "triviaSummary": "JR日本最南端無人車站！月台正對有「薩摩富士」之稱的開聞岳，並設有象徵幸福的黃色郵筒。"}, {"id": "makurazaki", "nameJa": "枕崎", "nameZh": "枕崎", "kana": "まくらざき", "romaji": "Makurazaki", "lat": 31.2709, "lon": 130.2994, "prefecture": "鹿兒島縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 130, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["指宿枕崎線"], "triviaSummary": "日本本土最南端終點站（與日本最北端稚內相對），以柴魚產量日本第一聞名。"}, {"id": "nishitetsu_fukuoka", "nameJa": "西鉄福岡(天神)", "nameZh": "西鐵福岡(天神)", "kana": "にしてつふくおか(てんじん)", "romaji": "Nishitetsu-Fukuoka (Tenjin)", "lat": 33.5891, "lon": 130.3991, "prefecture": "福岡縣", "primaryCompanyId": "nishitetsu", "dailyPassengers": 128754, "metricType": "BOARDING_ALIGHTING", "dataYear": 2025, "statSource": "西日本鉄道 鉄道事業 2025年度", "lodLevel": "city", "major": true, "specialTrains": ["THE RAIL KITCHEN CHIKUGO", "旅人（たびと）"], "triviaSummary": "西鐵天神大牟田線起點大站！2025年度日均乗降高達128,754人，緊鄰天神商業區與地下鐵天神站。"}, {"id": "yakuin", "nameJa": "薬院", "nameZh": "藥院", "kana": "やくいん", "romaji": "Yakuin", "lat": 33.5818, "lon": 130.4021, "prefecture": "福岡縣", "primaryCompanyId": "nishitetsu", "dailyPassengers": 42150, "metricType": "BOARDING_ALIGHTING", "dataYear": 2025, "statSource": "西日本鉄道 鉄道事業 2025年度", "lodLevel": "city", "major": false, "specialTrains": ["特急・急行停車"], "triviaSummary": "西鐵高架與福岡市地下鐵七隈線立體轉乘的福岡核心通勤要站。"}, {"id": "nishitetsu_futsukaichi", "nameJa": "西鉄二日市", "nameZh": "西鐵二日市", "kana": "にしてつふつかいち", "romaji": "Nishitetsu-Futsukaichi", "lat": 33.5015, "lon": 130.5179, "prefecture": "福岡縣", "primaryCompanyId": "nishitetsu", "dailyPassengers": 20480, "metricType": "BOARDING_ALIGHTING", "dataYear": 2025, "statSource": "西日本鉄道 鉄道事業 2025年度", "lodLevel": "city", "major": true, "specialTrains": ["太宰府観光列車「旅人」"], "triviaSummary": "西鐵天神大牟田線與太宰府線分歧站，可換乘「旅人」列車前往太宰府天滿宮。"}, {"id": "dazaifu", "nameJa": "太宰府", "nameZh": "太宰府", "kana": "だざいふ", "romaji": "Dazaifu", "lat": 33.5193, "lon": 130.5316, "prefecture": "福岡縣", "primaryCompanyId": "nishitetsu", "dailyPassengers": 13620, "metricType": "BOARDING_ALIGHTING", "dataYear": 2025, "statSource": "西日本鉄道 鉄道事業 2025年度", "lodLevel": "city", "major": true, "specialTrains": ["旅人（たびと）"], "triviaSummary": "通往學問之神「太宰府天滿宮」表參道的終點站，車站改建融入朱紅鳥居與梅花意象。"}, {"id": "nishitetsu_kurume", "nameJa": "西鉄久留米", "nameZh": "西鐵久留米", "kana": "にしてつくるめ", "romaji": "Nishitetsu-Kurume", "lat": 33.3122, "lon": 130.5214, "prefecture": "福岡縣", "primaryCompanyId": "nishitetsu", "dailyPassengers": 33920, "metricType": "BOARDING_ALIGHTING", "dataYear": 2025, "statSource": "西日本鉄道 鉄道事業 2025年度", "lodLevel": "city", "major": true, "specialTrains": ["THE RAIL KITCHEN CHIKUGO"], "triviaSummary": "西鐵沿線僅次於天神的第二大站（JR久留米站位於西側約2公里），為筑後區巴士總站與商業心臟。"}, {"id": "nishitetsu_yanagawa", "nameJa": "西鉄柳川", "nameZh": "西鐵柳川", "kana": "にしてつやながわ", "romaji": "Nishitetsu-Yanagawa", "lat": 33.1642, "lon": 130.415, "prefecture": "福岡縣", "primaryCompanyId": "nishitetsu", "dailyPassengers": 11840, "metricType": "BOARDING_ALIGHTING", "dataYear": 2025, "statSource": "西日本鉄道 鉄道事業 2025年度", "lodLevel": "city", "major": false, "specialTrains": ["水都（すいと）", "THE RAIL KITCHEN CHIKUGO"], "triviaSummary": "水鄉柳川遊船與鰻魚飯觀光名站，水都號主題觀光電車即以柳川為名。"}, {"id": "meinohama", "nameJa": "姪浜", "nameZh": "姪濱", "kana": "めいはま", "romaji": "Meinohama", "lat": 33.5835, "lon": 130.3251, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 21850, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "city", "major": false, "specialTrains": ["JR筑肥線直通列車"], "triviaSummary": "福岡市地下鐵空港線西端起點，與JR筑肥線直通運轉至唐津與西唐津。"}, {"id": "tenjin", "nameJa": "天神", "nameZh": "天神", "kana": "てんじん", "romaji": "Tenjin", "lat": 33.5913, "lon": 130.3989, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 78400, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "city", "major": true, "specialTrains": ["福岡市地下鉄4000系"], "triviaSummary": "福岡市地下鐵空港線重要轉乘樞紐，出站即達天神地下街與西鐵福岡(天神)站。"}, {"id": "nakasu_kawabata", "nameJa": "中洲川端", "nameZh": "中洲川端", "kana": "なかすかわばた", "romaji": "Nakasu-Kawabata", "lat": 33.5947, "lon": 130.4063, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 17620, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "city", "major": false, "specialTrains": ["箱崎線分岐"], "triviaSummary": "空港線與箱崎線交會的雙層地下車站，通往中洲屋台區與博多座。"}, {"id": "fukuoka_airport", "nameJa": "福岡空港", "nameZh": "福岡機場", "kana": "ふくおかくうこう", "romaji": "Fukuoka-Airport", "lat": 33.5973, "lon": 130.4483, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 28640, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "city", "major": true, "specialTrains": ["直達博多僅5分鐘"], "triviaSummary": "全日本少數「地下鐵直通機場國內線航廈」的車站！從福岡機場搭地下鐵到博多僅需2站5分鐘。"}, {"id": "hashimoto", "nameJa": "橋本", "nameZh": "橋本", "kana": "はしもと", "romaji": "Hashimoto", "lat": 33.5539, "lon": 130.3177, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 6120, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "city", "major": false, "specialTrains": ["七隈線3000系"], "triviaSummary": "福岡市地下鐵七隈線西端起點站，採直線馬達驅動小型地下鐵系統。"}, {"id": "tenjin_minami", "nameJa": "天神南", "nameZh": "天神南", "kana": "てんじんみなみ", "romaji": "Tenjin-Minami", "lat": 33.5886, "lon": 130.4017, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 22910, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "city", "major": false, "specialTrains": ["七隈線延伸線"], "triviaSummary": "在2023年七隈線延伸至博多站前，曾長期作為七隈線東端終點，透過天神地下街連接空港線天神站。"}, {"id": "kushida_jinja", "nameJa": "櫛田神社前", "nameZh": "櫛田神社前", "kana": "くしだじんじゃまえ", "romaji": "Kushida-Jinjamae", "lat": 33.5914, "lon": 130.4106, "prefecture": "福岡縣", "primaryCompanyId": "fukuoka_subway", "dailyPassengers": 4850, "metricType": "BOARDING", "dataYear": 2025, "statSource": "福岡市地下鉄 運輸実績", "lodLevel": "block", "major": false, "specialTrains": ["七隈線延伸新站"], "triviaSummary": "2023年3月七隈線延伸開通的新車站，出站即抵博多祇園山笠主場「櫛田神社」與運河城。"}, {"id": "kikugaoka", "nameJa": "企救丘", "nameZh": "企救丘", "kana": "きくがおか", "romaji": "Kikugaoka", "lat": 33.8214, "lon": 130.8759, "prefecture": "福岡縣", "primaryCompanyId": "kitakyushu_mono", "dailyPassengers": 3120, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "北九州市統計 運輸表19", "lodLevel": "block", "major": false, "specialTrains": ["北九州モノレール1000形"], "triviaSummary": "北九州單軌小倉線南端終點與車輛基地所在站，步行可達JR日田彥山線志井公園站。"}, {"id": "nakamatsu", "nameJa": "中松", "nameZh": "中松", "kana": "なかまつ", "romaji": "Nakamatsu", "lat": 32.8153, "lon": 131.0537, "prefecture": "熊本縣", "primaryCompanyId": "minami_aso", "dailyPassengers": 110, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["トロッコ列車ゆうすげ号"], "triviaSummary": "南阿蘇鐵道中途站，鄰近日本名水百選「白川水源」與南阿蘇湧水群。"}, {"id": "takamori", "nameJa": "高森", "nameZh": "高森", "kana": "たかもり", "romaji": "Takamori", "lat": 32.8205, "lon": 131.1235, "prefecture": "熊本縣", "primaryCompanyId": "minami_aso", "dailyPassengers": 340, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": true, "specialTrains": ["サニー号トレイン（海賊王列車）", "MT-4000形"], "triviaSummary": "南阿蘇鐵道終點站！2023年全線復舊後重啟直通JR肥後大津，站內外設有《航海王》弗蘭奇銅像與千本櫻名所。"}, {"id": "arita", "nameJa": "有田", "nameZh": "有田", "kana": "ありた", "romaji": "Arita", "lat": 33.1848, "lon": 129.8825, "prefecture": "佐賀縣", "primaryCompanyId": "matsuura", "dailyPassengers": 980, "metricType": "BOARDING", "dataYear": 2025, "statSource": "佐賀県統計年鑑", "lodLevel": "block", "major": true, "specialTrains": ["JR佐世保線", "松浦鉄道MR-600形"], "triviaSummary": "日本瓷器發祥地「有田燒」之鄉，同時為JR佐世保線與松浦鐵道西九州線起點。"}, {"id": "imari", "nameJa": "伊万里", "nameZh": "伊萬里", "kana": "いまり", "romaji": "Imari", "lat": 33.2712, "lon": 129.8805, "prefecture": "佐賀縣", "primaryCompanyId": "matsuura", "dailyPassengers": 1150, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "国土数値情報 S12", "lodLevel": "block", "major": false, "specialTrains": ["レトロン号"], "triviaSummary": "松浦鐵道與JR筑肥線終點東西隔街相望的陶瓷重鎮站。"}, {"id": "tabira_hiradoguchi", "nameJa": "たびら平戸口", "nameZh": "田平平戶口", "kana": "たびらひらどぐち", "romaji": "Tabira-Hiradoguchi", "lat": 33.3627, "lon": 129.583, "prefecture": "長崎縣", "primaryCompanyId": "matsuura", "dailyPassengers": 210, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "国土数値情報 S12", "lodLevel": "block", "major": true, "specialTrains": ["日本最西端の駅"], "triviaSummary": "「日本本土普通鐵道最西端車站」（扣除沖繩單軌）！站前設有鐵道博物館與最西端紀念碑。"}, {"id": "omisaki", "nameJa": "大三東", "nameZh": "大三東", "kana": "おおみさき", "romaji": "Omisaki", "lat": 32.8388, "lon": 130.3545, "prefecture": "長崎縣", "primaryCompanyId": "shimabara", "dailyPassengers": 140, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "長崎県統計年鑑", "lodLevel": "block", "major": true, "specialTrains": ["幸せの黄色い列車"], "triviaSummary": "島原鐵道最著名的「日本離海最近的無柵欄無人車站」之一，滿潮時有明海海水就在月台旁，掛滿黃色許願手帕。"}, {"id": "shimabara", "nameJa": "島原", "nameZh": "島原", "kana": "しまばら", "romaji": "Shimabara", "lat": 32.7897, "lon": 130.3698, "prefecture": "長崎縣", "primaryCompanyId": "shimabara", "dailyPassengers": 1120, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "長崎県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["島鉄キハ2500形"], "triviaSummary": "外觀仿造島原城天守閣的城郭風車站，鄰近湧水鯉魚街道與島原城。"}, {"id": "minamata", "nameJa": "水俣", "nameZh": "水俣", "kana": "みなまた", "romaji": "Minamata", "lat": 32.2121, "lon": 130.4021, "prefecture": "熊本縣", "primaryCompanyId": "hisatsu_orange", "dailyPassengers": 940, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["おれんじ食堂"], "triviaSummary": "肥薩橙鐵道海景觀光列車「橙食堂」停靠站，站房經水戶岡銳治翻新。"}, {"id": "nogata", "nameJa": "直方", "nameZh": "直方", "kana": "のおがた", "romaji": "Nogata", "lat": 33.7448, "lon": 130.7252, "prefecture": "福岡縣", "primaryCompanyId": "heichiku", "dailyPassengers": 3420, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "福岡県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["ことこと列車"], "triviaSummary": "筑豐煤炭鐵道黃金時代的心臟車站，平成筑豐鐵道與JR福北豐線在此共構。"}, {"id": "tagawa_ita", "nameJa": "田川伊田", "nameZh": "田川伊田", "kana": "たがわいた", "romaji": "Tagawa-Ita", "lat": 33.635, "lon": 130.8168, "prefecture": "福岡縣", "primaryCompanyId": "heichiku", "dailyPassengers": 1380, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "福岡県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["ことこと列車"], "triviaSummary": "田川市代表車站，站舍保留炭坑紀念畫作風格並與米其林名廚監修觀光餐廳列車「ことこと列車」相伴。"}, {"id": "yukuhashi", "nameJa": "行橋", "nameZh": "行橋", "kana": "ゆくはし", "romaji": "Yukuhashi", "lat": 33.7294, "lon": 130.9718, "prefecture": "福岡縣", "primaryCompanyId": "heichiku", "dailyPassengers": 6850, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "福岡県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["ソニック", "ことこと列車"], "triviaSummary": "JR日豐本線與平成筑豐鐵道田川線轉乘大站。"}, {"id": "kiyama", "nameJa": "基山", "nameZh": "基山", "kana": "きやま", "romaji": "Kiyama", "lat": 33.4216, "lon": 130.5316, "prefecture": "佐賀縣", "primaryCompanyId": "amagi", "dailyPassengers": 3850, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "佐賀県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["甘木鉄道AR300形"], "triviaSummary": "位於佐賀與福岡縣界的JR鹿兒島本線與甘木鐵道換乘起點。"}, {"id": "amagi", "nameJa": "甘木", "nameZh": "甘木", "kana": "あまぎ", "romaji": "Amagi", "lat": 33.4204, "lon": 130.654, "prefecture": "福岡縣", "primaryCompanyId": "amagi", "dailyPassengers": 1620, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "福岡県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["西鉄甘木線隣接"], "triviaSummary": "朝倉市核心車站，甘木鐵道與西鐵甘木線在此兩站相望。"}, {"id": "hitoyoshi_onsen", "nameJa": "人吉温泉", "nameZh": "人吉溫泉", "kana": "ひとよしおんせん", "romaji": "Hitoyoshi-Onsen", "lat": 32.2165, "lon": 130.7538, "prefecture": "熊本縣", "primaryCompanyId": "kumagawa", "dailyPassengers": 610, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": true, "specialTrains": ["田園シンフォニー"], "triviaSummary": "球磨川鐵道西端起點（相鄰JR人吉站），擁有熊本縣內稀有的復古木造車站與觀光列車「田園交響曲」。"}, {"id": "yunomae", "nameJa": "湯前", "nameZh": "湯前", "kana": "ゆのまえ", "romaji": "Yunomae", "lat": 32.2683, "lon": 130.9854, "prefecture": "熊本縣", "primaryCompanyId": "kumagawa", "dailyPassengers": 280, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["田園シンフォニー"], "triviaSummary": "人吉盆地東端的終點站，車站旁保留舊國鐵湯前線歷史資料與多良木民宿列車文化。"}, {"id": "kami_kumamoto", "nameJa": "上熊本", "nameZh": "上熊本", "kana": "かみくまもと", "romaji": "Kami-Kumamoto", "lat": 32.8178, "lon": 130.6994, "prefecture": "熊本縣", "primaryCompanyId": "kumamoto_dentetsu", "dailyPassengers": 2650, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["くまモン電車"], "triviaSummary": "匯集JR鹿兒島本線、熊本市電與熊本電鐵「熊本熊電車」的復古三鐵共構點。"}, {"id": "miyoshibashi", "nameJa": "御代志", "nameZh": "御代志", "kana": "みよし", "romaji": "Miyoshi", "lat": 32.8902, "lon": 130.7396, "prefecture": "熊本縣", "primaryCompanyId": "kumamoto_dentetsu", "dailyPassengers": 910, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本県統計年鑑", "lodLevel": "block", "major": false, "specialTrains": ["元東京メトロ01形・03形"], "triviaSummary": "熊本電氣鐵道北端終點站，大量導入元東京地下鐵銀座線/日比谷線二手名車奔馳於鄉間。"}, {"id": "nagasaki_ekimae", "nameJa": "長崎駅前", "nameZh": "長崎站前", "kana": "ながさきえきまえ", "romaji": "Nagasaki-Ekimae", "lat": 32.7529, "lon": 129.8719, "prefecture": "長崎縣", "primaryCompanyId": "nagasaki_tram", "dailyPassengers": 12400, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "長崎市統計課", "lodLevel": "block", "major": false, "specialTrains": ["長崎電気軌道3000形"], "triviaSummary": "長崎電氣軌道高架天橋正對JR長崎站，單程均一票價平實親民。"}, {"id": "shinchi_chinatown", "nameJa": "新地中華街", "nameZh": "新地中華街", "kana": "しんちちゅうかがい", "romaji": "Shinchi-Chinatown", "lat": 32.742, "lon": 129.8758, "prefecture": "長崎縣", "primaryCompanyId": "nagasaki_tram", "dailyPassengers": 9800, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "長崎市統計課", "lodLevel": "block", "major": false, "specialTrains": ["1・5系統乗換点"], "triviaSummary": "長崎路面電車最重要的換乘停留場，鄰近長崎新地中華街與出島。"}, {"id": "sofukuji", "nameJa": "崇福寺", "nameZh": "崇福寺", "kana": "そうふくじ", "romaji": "Sofukuji", "lat": 32.7438, "lon": 129.883, "prefecture": "長崎縣", "primaryCompanyId": "nagasaki_tram", "dailyPassengers": 3100, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "長崎市統計課", "lodLevel": "block", "major": false, "specialTrains": ["1系統終点"], "triviaSummary": "長崎電氣軌道1系統與4系統終點，緊鄰國寶黃檗宗名剎「崇福寺」。"}, {"id": "kumamoto_ekimae", "nameJa": "熊本駅前", "nameZh": "熊本站前", "kana": "くまもとえきまえ", "romaji": "Kumamoto-Ekimae", "lat": 32.7905, "lon": 130.6902, "prefecture": "熊本縣", "primaryCompanyId": "kumamoto_tram", "dailyPassengers": 8900, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本市交通局 業務状況報告書", "lodLevel": "block", "major": false, "specialTrains": ["超低床電車 COCORO"], "triviaSummary": "緊鄰JR熊本站白川口的路面電車大棚停留場，由建築師西澤立衛設計白色漂浮遮雨棚。"}, {"id": "torichosuji", "nameJa": "通町筋", "nameZh": "通町筋", "kana": "とおりちょうすじ", "romaji": "Torichosuji", "lat": 32.8027, "lon": 130.7089, "prefecture": "熊本縣", "primaryCompanyId": "kumamoto_tram", "dailyPassengers": 11200, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本市交通局 業務状況報告書", "lodLevel": "block", "major": false, "specialTrains": ["熊本城最寄"], "triviaSummary": "熊本市電使用量最高的核心商業停留場，出站即可仰望熊本城天守閣並逛上通・下通商店街。"}, {"id": "kengunmachi", "nameJa": "健軍町", "nameZh": "健軍町", "kana": "けんぐんまち", "romaji": "Kengunmachi", "lat": 32.7819, "lon": 130.7616, "prefecture": "熊本縣", "primaryCompanyId": "kumamoto_tram", "dailyPassengers": 5200, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "熊本市交通局 業務状況報告書", "lodLevel": "block", "major": false, "specialTrains": ["A・B系統終点"], "triviaSummary": "熊本市電東端終點站，為日本少見保留高運量草皮軌道段落的都市市電。"}, {"id": "kagoshima_chuo_ekimae", "nameJa": "鹿児島中央駅前", "nameZh": "鹿兒島中央站前", "kana": "かごしまちゅうおうえきまえ", "romaji": "Kagoshima-Chuo-Ekimae", "lat": 31.5844, "lon": 130.5432, "prefecture": "鹿兒島縣", "primaryCompanyId": "kagoshima_tram", "dailyPassengers": 10500, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "鹿児島市交通局 事業概要", "lodLevel": "block", "major": false, "specialTrains": ["7500形 ユートラムIII"], "triviaSummary": "鹿兒島市電2系統樞紐站，草皮軌道沿線可遠眺櫻島火山。"}, {"id": "tenmonkandori", "nameJa": "天文館通", "nameZh": "天文館通", "kana": "てんもんかんどおり", "romaji": "Tenmonkandori", "lat": 31.5917, "lon": 130.5553, "prefecture": "鹿兒島縣", "primaryCompanyId": "kagoshima_tram", "dailyPassengers": 11800, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "鹿児島市交通局 事業概要", "lodLevel": "block", "major": false, "specialTrains": ["観光レトロ電車 かごでん"], "triviaSummary": "南九州最大繁華街「天文館」入口停留場，白熊冰與黑豚料理名店林立。"}, {"id": "taniyama_tram", "nameJa": "谷山", "nameZh": "谷山（市電）", "kana": "たにやま", "romaji": "Taniyama", "lat": 31.5256, "lon": 130.5177, "prefecture": "鹿兒島縣", "primaryCompanyId": "kagoshima_tram", "dailyPassengers": 3400, "metricType": "BOARDING_ALIGHTING", "dataYear": 2024, "statSource": "鹿児島市交通局 事業概要", "lodLevel": "block", "major": false, "specialTrains": ["日本最南端の電停"], "triviaSummary": "日本最南端的路面電車終點停留場！專用軌道綠意盎然。"}, {"id": "shin_tosu_jr", "nameJa": "新鳥栖(在来線)", "nameZh": "新鳥栖（在來線）", "kana": "しんとす", "romaji": "Shin-Tosu (Local)", "lat": 33.3705, "lon": 130.4912, "prefecture": "佐賀縣", "primaryCompanyId": "jr_kyushu", "dailyPassengers": 2860, "metricType": "BOARDING", "dataYear": 2025, "statSource": "JR九州 交通・営業データ", "lodLevel": "city", "major": false, "specialTrains": ["リレーかもめ"], "triviaSummary": "新鳥栖站的長崎本線地面月台，與高架九州新幹線垂直交會。"}], "trainCatalog": [{"id": "n700s_kamome", "nameJa": "N700S系「かもめ」", "nameZh": "N700S系 鷗號（西九州新幹線）", "series": "N700S系8000番台", "operatorName": "JR九州", "lines": "西九州新幹線（武雄溫泉–長崎）", "maxSpeedKmh": 260, "gauge": "1435mm 標準軌", "designer": "水戶岡銳治", "debutYear": 2022, "description": "為2022年開業的西九州新幹線打造的6輛編成短編組N700S，融合JR九州企業色紅白塗裝與大量和風唐草紋內裝。"}, {"id": "series_800_tsubame", "nameJa": "800系「つばめ」", "nameZh": "800系 燕子號（九州新幹線）", "series": "800系", "operatorName": "JR九州", "lines": "九州新幹線（博多–鹿兒島中央）", "maxSpeedKmh": 260, "gauge": "1435mm 標準軌", "designer": "水戶岡銳治", "debutYear": 2004, "description": "九州新幹線初代專屬車型，全車普通車指定席卻擁有2+2寬敞木質扶手座椅、西陣織椅墊與金箔壁面。"}, {"id": "series_787", "nameJa": "787系「つばめ・リレーかもめ・36ぷらす3」", "nameZh": "787系 經典特快車／36加3觀光列車", "series": "787系", "operatorName": "JR九州", "lines": "長崎本線・日豐本線・鹿兒島本線", "maxSpeedKmh": 130, "gauge": "1067mm 窄軌", "designer": "水戶岡銳治", "debutYear": 1992, "description": "1993年獲得藍絲帶獎的傳奇名車，曾擔任有明與接力燕子號，目前亦改裝一編成為環九州頂級觀光列車「36ぷらす3」。"}, {"id": "series_883_sonic", "nameJa": "883系「ソニック」", "nameZh": "883系 音速號（Sonic）", "series": "883系", "operatorName": "JR九州", "lines": "日豐本線・鹿兒島本線（博多–大分）", "maxSpeedKmh": 130, "gauge": "1067mm 窄軌", "designer": "水戶岡銳治", "debutYear": 1995, "description": "金屬鈷藍塗裝與米老鼠造型頭枕聞名的振子式傾斜特急電車，專門征服彎道眾多的日豐本線。"}, {"id": "series_885_kamome", "nameJa": "885系「白いかもめ・白いソニック」", "nameZh": "885系 白色音速／接力鷗號", "series": "885系", "operatorName": "JR九州", "lines": "鹿兒島本線・日豐本線・長崎本線", "maxSpeedKmh": 130, "gauge": "1067mm 窄軌", "designer": "水戶岡銳治", "debutYear": 2000, "description": "純白流線車體搭配真皮座椅與原木地板，獲德國iF設計獎與鐵道友之會藍絲帶獎。"}, {"id": "kiha_72_yufuin", "nameJa": "キハ71・72系「ゆふいんの森」", "nameZh": "Kiha 71/72系 由布院之森", "series": "キハ71系・72系", "operatorName": "JR九州", "lines": "久大本線（博多–由布院–別府）", "maxSpeedKmh": 120, "gauge": "1067mm 窄軌", "designer": "水戶岡銳治", "debutYear": 1989, "description": "九州D&S觀光列車始祖！翡翠綠車身與高床展望座席，行經慈恩瀑布時會特別減速並廣播導覽。"}, {"id": "kiha_47_ibutam", "nameJa": "キハ47形「指宿のたまて箱」", "nameZh": "Kiha 47形 指宿之玉手箱", "series": "キハ47形・140形", "operatorName": "JR九州", "lines": "指宿枕崎線（鹿兒島中央–指宿）", "maxSpeedKmh": 95, "gauge": "1067mm 窄軌", "designer": "水戶岡銳治", "debutYear": 2011, "description": "靠海側全白、靠山側全黑的左右對半雙色塗裝，象徵浦島太郎打開寶箱瞬間黑髮變白髮的傳說。"}, {"id": "nishitetsu_9000", "nameJa": "西鉄3000形・9000形", "nameZh": "西鐵3000形／9000形通勤電車", "series": "3000形・9000形", "operatorName": "西日本鐵道（西鐵）", "lines": "西鐵天神大牟田線・太宰府線", "maxSpeedKmh": 110, "gauge": "1435mm 標準軌", "designer": "川崎重工／西鐵", "debutYear": 2017, "description": "以「Royal Red」深紅線條為特徵的西鐵最新主力不鏽鋼電車，擔任天神—久留米—大牟田高密度急行與普通車。"}, {"id": "fukuoka_4000", "nameJa": "福岡市地下鉄4000系", "nameZh": "福岡市地下鐵4000系", "series": "4000系", "operatorName": "福岡市地下鐵", "lines": "空港線・箱崎線（直通JR筑肥線）", "maxSpeedKmh": 90, "gauge": "1067mm 窄軌", "designer": "川崎車輛", "debutYear": 2024, "description": "2024年底投入空港線的新世代無障礙寬敞車廂，配備超大觀景窗與「福岡藍」流線塗裝。"}, {"id": "minami_aso_mt4000", "nameJa": "南阿蘇鉄道 MT-4000形", "nameZh": "南阿蘇鐵道 MT-4000形", "series": "MT-4000形", "operatorName": "南阿蘇鐵道", "lines": "南阿蘇鐵道高森線（立野–高森）", "maxSpeedKmh": 85, "gauge": "1067mm 窄軌", "designer": "新潟Transys", "debutYear": 2023, "description": "2023年全線復舊並直通JR肥後大津的新型柴聯車，配備雙重保安裝置與明亮觀景大窗。"}, {"id": "kumamoto_0800_cocoro", "nameJa": "熊本市電0800形「COCORO」", "nameZh": "熊本市電0800形 COCORO", "series": "0800形", "operatorName": "熊本市電", "lines": "熊本市電A系統・B系統", "maxSpeedKmh": 40, "gauge": "1435mm 標準軌", "designer": "水戶岡銳治", "debutYear": 2014, "description": "由水戶岡銳治操刀的咖啡金色超低床路面電車，車廂內採用溫暖楓木地板與大面轉角桌。"}, {"id": "kitakyushu_1000", "nameJa": "北九州モノレール1000形", "nameZh": "北九州單軌1000形", "series": "1000形", "operatorName": "北九州高速鐵道", "lines": "北九州單軌小倉線（小倉–企救丘）", "maxSpeedKmh": 65, "gauge": "跨座式單軌", "designer": "日立製作所", "debutYear": 1985, "description": "穿出JR小倉站大樓空中大廳的跨座式單軌列車，常繪有松本零士《銀河鐵道999》主題彩繪。"}]};
+
+const QUIZ_QUESTIONS = [
+  { id: "q_beg_hakata", difficulty: "BEGINNER", targetStationId: "hakata", prompt: "請在九州地圖上找出 JR 九州日均乗車人員超過 12 萬人（124,992人），並同時匯聚九州新幹線、山陽新幹線與地下鐵的九州最大門戶車站！", statBadge: "2025年度 JR九州第1位", fallbackTip: "博多站位於福岡市中心東側，是連結山陽新幹線與九州新幹線的核心轉乘點。" },
+  { id: "q_beg_takeo", difficulty: "BEGINNER", targetStationId: "takeo_onsen", prompt: "哪一座車站目前實施全日本唯一的「新幹線與在來線同月台對面轉乘（対面乗換）」，接力連接博多方向特急與西九州新幹線？", statBadge: "西九州新幹線接力樞紐", fallbackTip: "武雄溫泉站位於佐賀縣西部，是西九州新幹線「かもめ」與「リレーかもめ」的對面轉乘站。" },
+  { id: "q_beg_kagoshima_chuo", difficulty: "BEGINNER", targetStationId: "kagoshima_chuo", prompt: "請找出日本新幹線路網的最南端終點站（舊稱西鹿兒島站），可在此轉乘觀光列車「指宿之玉手箱」！", statBadge: "2025年度 22,340人/日", fallbackTip: "鹿兒島中央站位於鹿兒島灣西岸，是九州新幹線南端終點與指宿枕崎線起點。" },
+  { id: "q_beg_kumamoto", difficulty: "BEGINNER", targetStationId: "kumamoto", prompt: "由建築師安藤忠雄設計「武者返」白色站體，並為《A列車で行こう》與《阿蘇男孩！》重要出發站的熊本縣最大車站是哪一站？", statBadge: "2025年度 28,450人/日", fallbackTip: "熊本站位於熊本縣中部，連接九州新幹線、鹿兒島本線、豐肥本線與熊本市電。" },
+  { id: "q_beg_kokura", difficulty: "BEGINNER", targetStationId: "kokura", prompt: "哪一座北九州大站是本州進入九州的第一個新幹線停靠站，且北九州單軌電車直接穿入車站建築大廳？", statBadge: "2025年度 34,820人/日", fallbackTip: "小倉站位於福岡縣東北端關門海峽旁，匯聚山陽新幹線、鹿兒島本線與日豐本線。" },
+  { id: "q_beg_oita", difficulty: "BEGINNER", targetStationId: "oita", prompt: "東九州最大的鐵道樞紐，日豐本線、久大本線與豐肥本線三線在此交會的是哪一座縣廳車站？", statBadge: "2025年度 18,750人/日", fallbackTip: "大分站位於大分縣別府灣南岸，是串聯東九州南北與橫斷阿蘇路線的起終點。" },
+  { id: "q_beg_nagasaki", difficulty: "BEGINNER", targetStationId: "nagasaki", prompt: "請找出西九州新幹線「かもめ（鷗號）」的最西端海港終點站，出站即可轉乘長崎電氣軌道！", statBadge: "2025年度 11,920人/日", fallbackTip: "長崎站位於長崎縣南西端海灣，2022年隨著西九州新幹線通車啟用全新高架海景站體。" },
+  { id: "q_int_nishitetsu_fukuoka", difficulty: "INTERMEDIATE", targetStationId: "nishitetsu_fukuoka", prompt: "請在九州地圖上找出西鐵天神大牟田線日均乗降突破 12 萬人（128,754人）的起點車站！", statBadge: "西鐵 2025年度 128,754人(乗降)", fallbackTip: "西鐵福岡(天神)站位於福岡市繁華心臟地帶，注意西鐵公布的是「乗降人員（上+下）」。" },
+  { id: "q_int_hakataminami", difficulty: "INTERMEDIATE", targetStationId: "hakataminami", prompt: "在九州境內，唯一由「JR 西日本」利用新幹線回送線改建、僅需330日圓即可搭乘新幹線列車通勤的在來線終點站是哪一站？", statBadge: "JR西日本 博多南線", fallbackTip: "博多南站位於博多站南側約8.5公里處，雖跑新幹線列車但在法規上屬於在來線（博多南線）。" },
+  { id: "q_int_fukuoka_airport", difficulty: "INTERMEDIATE", targetStationId: "fukuoka_airport", prompt: "全日本少見地下鐵直通航廈！從博多搭地下鐵空港線僅需 2 站 5 分鐘即可抵達的機場車站是哪一站？", statBadge: "福岡市地下鐵空港線 28,640人", fallbackTip: "福岡機場站位於博多站東側不遠處，與國內線航廈地下直結。" },
+  { id: "q_int_yufuin", difficulty: "INTERMEDIATE", targetStationId: "yufuin", prompt: "位於久大本線、擁有建築師磯崎新設計黑色挑高木造站舍，並為觀光特急「由布院之森」高人氣目的地的是哪一站？", statBadge: "JR九州 久大本線名站", fallbackTip: "由布院站位於大分縣中部由布岳山腳，從博多或大分搭乘久大本線皆可抵達。" },
+  { id: "q_int_dazaifu", difficulty: "INTERMEDIATE", targetStationId: "dazaifu", prompt: "西鐵太宰府線的終點站，車站融合朱紅鳥居與梅花意象，觀光電車「旅人（たびと）」固定開往哪裡？", statBadge: "西鐵太宰府線 13,620人(乗降)", fallbackTip: "太宰府站位於福岡縣筑紫野・太宰府市，由西鐵二日市站轉入支線兩站即達。" },
+  { id: "q_int_nishioyama", difficulty: "INTERMEDIATE", targetStationId: "nishioyama", prompt: "請找出「JR 日本最南端無人車站」，月台正對開聞岳並設有象徵幸福的黃色郵筒！", statBadge: "JR最南端の駅（指宿枕崎線）", fallbackTip: "西大山站位於鹿兒島縣薩摩半島最南端（指宿與枕崎之間）。" },
+  { id: "q_int_aso", difficulty: "INTERMEDIATE", targetStationId: "aso", prompt: "深入世界級破火山口內部，站內設有「小黑（KURO）」犬站長室的豐肥本線代表站是哪一站？", statBadge: "JR九州 豐肥本線", fallbackTip: "阿蘇站位於熊本縣東北部阿蘇火山口北側，是搭乘阿蘇男孩！的核心站。" },
+  { id: "q_mas_takamori", difficulty: "MASTER", targetStationId: "takamori", prompt: "2023年地震復舊全線通車！以《航海王》弗蘭奇銅像與櫻花隧道聞名的「南阿蘇鐵道」東端終點站是哪一站？", statBadge: "南阿蘇鐵道高森線", fallbackTip: "高森站位於熊本縣阿蘇外輪山南側的高森町，自豐肥本線立野站東行貫穿南阿蘇。" },
+  { id: "q_mas_omisaki", difficulty: "MASTER", targetStationId: "omisaki", prompt: "在九州島原半島東岸，以「日本離海最近的無柵欄無人車站」與滿掛黃色許願手帕著稱的島原鐵道車站是哪一站？", statBadge: "島原鐵道海景秘境站", fallbackTip: "大三東站位於長崎縣島原半島東北岸有明海濱，位於諫早與島原之間。" },
+  { id: "q_mas_tabira", difficulty: "MASTER", targetStationId: "tabira_hiradoguchi", prompt: "請找出松浦鐵道西九州線上「日本本土普通鐵道最西端車站」（扣除沖繩單軌），鄰近平戶大橋！", statBadge: "松浦鐵道 日本最西端", fallbackTip: "田平平戶口站位於長崎縣西北端平戶瀨戶對岸，為松浦鐵道西九州線最西端突出的地點。" },
+  { id: "q_mas_taniyama_tram", difficulty: "MASTER", targetStationId: "taniyama_tram", prompt: "請找出「日本最南端的路面電車終點停留場」，屬於鹿兒島市電1系統！", statBadge: "鹿兒島市電 日本最南端電停", fallbackTip: "鹿兒島市電谷山電停位於鹿兒島市區南側（鹿兒島中央站南下方）。" },
+  { id: "q_mas_torichosuji", difficulty: "MASTER", targetStationId: "torichosuji", prompt: "熊本市電日均乗降最高的核心停留場（約 11,200 人），出站即可仰望熊本城天守閣的是哪一站？", statBadge: "熊本市電A系統", fallbackTip: "通町筋電停位於熊本市中心，從JR熊本站前搭市電往東即可抵達。" },
+  { id: "q_mas_hitoyoshi", difficulty: "MASTER", targetStationId: "hitoyoshi_onsen", prompt: "擁有復古木造站舍與觀光列車「田園交響曲」，為熊本南部「球磨川鐵道」西端起點的是哪一站？", statBadge: "球磨川鐵道湯前線", fallbackTip: "人吉溫泉站位於熊本縣南部人吉盆地西側。" },
+  { id: "q_mas_kikugaoka", difficulty: "MASTER", targetStationId: "kikugaoka", prompt: "從小倉站大樓穿出的跨座式「北九州單軌電車」，其南端終點站與車輛基地位於哪一站？", statBadge: "北九州單軌小倉線", fallbackTip: "企救丘站位於北九州市小倉南區，由小倉站一路向南行駛約19分鐘即達。" }
+];
+
+const KYUSHU_PREFS = ["福岡縣", "佐賀縣", "長崎縣", "熊本縣", "大分縣", "宮崎縣", "鹿兒島縣"];
+const LOD_RANK = { nation: 0, region: 1, city: 2, block: 3 };
+
+// Storage helpers
+const STORE_KEYS = {
+  stamps: "kyushu_rail_stamps_v1",
+  dex: "kyushu_rail_dex_v1",
+  runs: "kyushu_rail_quiz_runs_v1",
+  trivia: "kyushu_rail_trivia_cache_v1",
+  geminiKey: "kyushu_rail_gemini_key_v1"
+};
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function saveJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+let stamps = loadJson(STORE_KEYS.stamps, {});
+let dex = loadJson(STORE_KEYS.dex, {});
+let quizRuns = loadJson(STORE_KEYS.runs, []);
+let triviaCache = loadJson(STORE_KEYS.trivia, {});
+
+const companiesById = Object.fromEntries(KYUSHU_DATA.companies.map(c => [c.id, c]));
+const linesById = Object.fromEntries(KYUSHU_DATA.lines.map(l => [l.id, l]));
+const stationsById = Object.fromEntries(KYUSHU_DATA.stations.map(s => [s.id, s]));
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+// Web Mercator normalized 0..1 within Kyushu BBox
+const BBOX = KYUSHU_DATA.metadata.bbox;
+function mercatorY(lat) {
+  const rad = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+  return Math.log(Math.tan(Math.PI / 4 + rad / 2));
+}
+const Y_MIN = mercatorY(BBOX.minLat);
+const Y_MAX = mercatorY(BBOX.maxLat);
+
+function latLonToNorm(lat, lon) {
+  const x = (lon - BBOX.minLon) / (BBOX.maxLon - BBOX.minLon);
+  const y = 1 - (mercatorY(lat) - Y_MIN) / (Y_MAX - Y_MIN);
+  return [x, y];
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Reusable Interactive Map Controller
+function createKyushuMap(canvasId, hudId, onStationClick) {
+  const canvas = document.getElementById(canvasId);
+  const hud = document.getElementById(hudId);
+  const ctx = canvas.getContext("2d");
+
+  const state = {
+    zoom: 1.0,
+    panX: 0,
+    panY: 0,
+    filterCat: "ALL",
+    search: "",
+    forcedLod: "auto",
+    highlightStationId: null,
+    targetStationId: null,
+    chosenStationId: null,
+    visibleStations: []
+  };
+
+  function worldToScreen(nx, ny, w, h) {
+    const base = Math.min(w, h) * 0.92;
+    const cx = w / 2 + state.panX;
+    const cy = h / 2 + state.panY;
+    return [
+      cx + (nx - 0.5) * base * state.zoom,
+      cy + (ny - 0.5) * base * state.zoom
+    ];
+  }
+
+  function currentAutoLod() {
+    if (state.forcedLod !== "auto") return state.forcedLod;
+    if (state.zoom < 1.25) return "nation";
+    if (state.zoom < 2.0) return "region";
+    if (state.zoom < 3.1) return "city";
+    return "block";
+  }
+
+  function resizeAndDraw() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(rect.width, rect.height);
+  }
+
+  function draw(w, h) {
+    ctx.fillStyle = "#DCEBF7";
+    ctx.fillRect(0, 0, w, h);
+
+    // Prefecture fills
+    const prefColors = ["#E9F2D4", "#E2EDC8", "#ECF4D9", "#DFEAC4", "#E7F0CE", "#E4EECA", "#EBF3D6"];
+    KYUSHU_DATA.prefectureBorders.forEach((pref, idx) => {
+      ctx.beginPath();
+      pref.points.forEach((pt, i) => {
+        const [nx, ny] = latLonToNorm(pt[0], pt[1]);
+        const [sx, sy] = worldToScreen(nx, ny, w, h);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.fillStyle = prefColors[idx % prefColors.length];
+      ctx.fill();
+      ctx.strokeStyle = "#8BA870";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    });
+
+    // Coastline outline
+    ctx.beginPath();
+    KYUSHU_DATA.kyushuCoastline.forEach((pt, i) => {
+      const [nx, ny] = latLonToNorm(pt[0], pt[1]);
+      const [sx, sy] = worldToScreen(nx, ny, w, h);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = "#4D6D47";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    const activeLod = currentAutoLod();
+    const activeRank = LOD_RANK[activeLod] ?? 3;
+
+    // Draw lines
+    KYUSHU_DATA.lines.forEach(line => {
+      const comp = companiesById[line.companyId];
+      if (state.filterCat !== "ALL" && comp && comp.category !== state.filterCat) return;
+      const lineRank = LOD_RANK[line.minZoom] ?? 2;
+      if (lineRank > activeRank && state.filterCat === "ALL") return;
+
+      ctx.strokeStyle = line.colorHex || "#0F4C81";
+      ctx.lineWidth = line.type === "SHINKANSEN" ? 3.5 : 2.1;
+      ctx.beginPath();
+      for (let i = 0; i < line.stationIds.length - 1; i++) {
+        const a = stationsById[line.stationIds[i]];
+        const b = stationsById[line.stationIds[i + 1]];
+        if (!a || !b) continue;
+        const [nxa, nya] = latLonToNorm(a.lat, a.lon);
+        const [nxb, nyb] = latLonToNorm(b.lat, b.lon);
+        const [sxa, sya] = worldToScreen(nxa, nya, w, h);
+        const [sxb, syb] = worldToScreen(nxb, nyb, w, h);
+        ctx.moveTo(sxa, sya);
+        ctx.lineTo(sxb, syb);
+      }
+      ctx.stroke();
+    });
+
+    // Draw quiz guess line if present
+    if (state.chosenStationId && state.targetStationId) {
+      const cSt = stationsById[state.chosenStationId];
+      const tSt = stationsById[state.targetStationId];
+      if (cSt && tSt) {
+        const [nxc, nyc] = latLonToNorm(cSt.lat, cSt.lon);
+        const [nxt, nyt] = latLonToNorm(tSt.lat, tSt.lon);
+        const [sxc, syc] = worldToScreen(nxc, nyc, w, h);
+        const [sxt, syt] = worldToScreen(nxt, nyt, w, h);
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = "#C8102E";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(sxc, syc);
+        ctx.lineTo(sxt, syt);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Filter stations
+    const q = state.search.trim().toLowerCase();
+    const visible = [];
+    KYUSHU_DATA.stations.forEach(st => {
+      const comp = companiesById[st.primaryCompanyId];
+      if (state.filterCat !== "ALL" && comp && comp.category !== state.filterCat) return;
+      const stRank = LOD_RANK[st.lodLevel] ?? 2;
+      const matchesQ = q && (
+        st.nameZh.toLowerCase().includes(q) ||
+        st.nameJa.toLowerCase().includes(q) ||
+        st.kana.toLowerCase().includes(q) ||
+        st.romaji.toLowerCase().includes(q) ||
+        st.prefecture.toLowerCase().includes(q)
+      );
+      if (q && !matchesQ) return;
+      if (!q && stRank > activeRank && state.filterCat === "ALL" &&
+          st.id !== state.highlightStationId && st.id !== state.targetStationId && st.id !== state.chosenStationId) {
+        return;
+      }
+
+      const [nx, ny] = latLonToNorm(st.lat, st.lon);
+      const [sx, sy] = worldToScreen(nx, ny, w, h);
+      visible.push({ st, sx, sy, comp });
+    });
+
+    state.visibleStations = visible;
+    hud.textContent = `縮放 ${state.zoom.toFixed(1)}x · 顯示 ${visible.length} / ${KYUSHU_DATA.stations.length} 站 (${activeLod.toUpperCase()})`;
+
+    // Draw station dots + labels
+    visible.forEach(({ st, sx, sy, comp }) => {
+      const isStamped = !!stamps[st.id];
+      const isTarget = st.id === state.targetStationId;
+      const isChosen = st.id === state.chosenStationId;
+      const isHi = st.id === state.highlightStationId;
+
+      const r = (isTarget || isChosen || isHi) ? 8 : (st.major ? 6 : 4.3);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isTarget ? "#1B7F5C" : isChosen ? "#C8102E" : isStamped ? "#D97706" : "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = (isTarget || isChosen || isHi) ? 3 : 2;
+      ctx.strokeStyle = isTarget ? "#043020" : isChosen ? "#560010" : (comp?.colorHex || "#0F4C81");
+      ctx.stroke();
+
+      if (st.major || state.zoom >= 1.75 || q || isTarget || isChosen || isHi) {
+        ctx.font = st.major ? "bold 12px sans-serif" : "11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const label = st.nameZh;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.strokeText(label, sx + r + 4, sy);
+        ctx.fillStyle = "#1A1D24";
+        ctx.fillText(label, sx + r + 4, sy);
+      }
+    });
+  }
+
+  // Pointer / Touch pan & pinch zoom
+  const pointers = new Map();
+  let lastDist = null;
+  let moved = false;
+  let downPos = null;
+
+  canvas.addEventListener("pointerdown", e => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    downPos = { x: e.clientX, y: e.clientY };
+    moved = false;
+    lastDist = null;
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) moved = true;
+      state.panX += dx;
+      state.panY += dy;
+      resizeAndDraw();
+    } else if (pointers.size === 2) {
+      moved = true;
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastDist) {
+        state.zoom = Math.max(0.75, Math.min(7.0, state.zoom * (dist / lastDist)));
+        resizeAndDraw();
+      }
+      lastDist = dist;
+    }
+  });
+
+  canvas.addEventListener("pointerup", e => {
+    pointers.delete(e.pointerId);
+    lastDist = null;
+    if (!moved && pointers.size === 0) {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      let best = null;
+      let bestD = 26;
+      state.visibleStations.forEach(item => {
+        const d = Math.hypot(item.sx - px, item.sy - py);
+        if (d < bestD) { bestD = d; best = item.st; }
+      });
+      if (best) onStationClick(best);
+    }
+  });
+
+  canvas.addEventListener("pointercancel", e => { pointers.delete(e.pointerId); lastDist = null; });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+    state.zoom = Math.max(0.75, Math.min(7.0, state.zoom * factor));
+    resizeAndDraw();
+  }, { passive: false });
+
+  window.addEventListener("resize", resizeAndDraw);
+  return {
+    state,
+    redraw: resizeAndDraw,
+    zoomBy(f) { state.zoom = Math.max(0.75, Math.min(7.0, state.zoom * f)); resizeAndDraw(); },
+    reset() { state.zoom = 1.0; state.panX = 0; state.panY = 0; resizeAndDraw(); }
+  };
+}
+
+// Navigation switching
+const tabs = ["explore", "quiz", "stamps", "scanner", "concierge"];
+function switchTab(name) {
+  tabs.forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("active", t === name);
+  });
+  document.querySelectorAll("[data-tab]").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === name);
+  });
+  if (name === "explore") setTimeout(() => exploreMap.redraw(), 30);
+  if (name === "quiz") setTimeout(() => quizMap.redraw(), 30);
+  if (name === "stamps") renderStampsTab();
+  if (name === "scanner") renderDexList();
+}
+document.querySelectorAll("[data-tab]").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+// Modal helpers
+const modalBackdrop = document.getElementById("modal-backdrop");
+const modalTitle = document.getElementById("modal-title");
+const modalBody = document.getElementById("modal-body");
+function openModal(title, htmlOrNode) {
+  modalTitle.textContent = title;
+  modalBody.innerHTML = "";
+  if (typeof htmlOrNode === "string") modalBody.innerHTML = htmlOrNode;
+  else modalBody.appendChild(htmlOrNode);
+  modalBackdrop.classList.add("open");
+}
+document.getElementById("modal-close-btn").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) modalBackdrop.classList.remove("open"); });
+
+// Gemini REST helper (only when user supplies key in Settings)
+async function callGemini({ prompt, imageBase64 = null, jsonSchema = false, systemInstruction = "" }) {
+  const apiKey = (localStorage.getItem(STORE_KEYS.geminiKey) || "").trim();
+  if (!apiKey) throw new Error("尚未設定 Gemini API Key，請至「車掌・設定」頁籤填入金鑰以啟用雲端 AI。");
+  const parts = [];
+  if (imageBase64) parts.push({ inline_data: { mime_type: "image/jpeg", data: imageBase64 } });
+  parts.push({ text: prompt });
+
+  const body = {
+    contents: [{ role: "user", parts }],
+    generationConfig: jsonSchema ? { responseMimeType: "application/json" } : {}
+  };
+  if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || "Gemini API 請求失敗");
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+}
+
+// TAB 1: EXPLORE MAP & STATION CARD
+const exploreMap = createKyushuMap("explore-canvas", "explore-hud", openStationCard);
+document.getElementById("explore-zoom-in").onclick = () => exploreMap.zoomBy(1.3);
+document.getElementById("explore-zoom-out").onclick = () => exploreMap.zoomBy(0.77);
+document.getElementById("explore-reset").onclick = () => exploreMap.reset();
+document.getElementById("explore-search").addEventListener("input", e => {
+  exploreMap.state.search = e.target.value;
+  exploreMap.redraw();
+});
+document.getElementById("explore-lod").addEventListener("change", e => {
+  exploreMap.state.forcedLod = e.target.value;
+  exploreMap.redraw();
+});
+document.querySelectorAll("#explore-filters .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#explore-filters .chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    exploreMap.state.filterCat = chip.dataset.cat;
+    exploreMap.redraw();
+  });
+});
+
+function getLinesForStation(stationId) {
+  return KYUSHU_DATA.lines.filter(l => l.stationIds.includes(stationId));
+}
+
+function openStationCard(st) {
+  exploreMap.state.highlightStationId = st.id;
+  exploreMap.redraw();
+  const stLines = getLinesForStation(st.id);
+  const comp = companiesById[st.primaryCompanyId];
+  const metricLabel = st.metricType === "BOARDING_ALIGHTING" ? "乗降人員（上＋下車合計）" : "乗車人員（僅上車）";
+  const isStamped = !!stamps[st.id];
+  const cachedAi = triviaCache[st.id];
+
+  const wrap = document.createElement("div");
+  wrap.style.display = "flex";
+  wrap.style.flexDirection = "column";
+  wrap.style.gap = "12px";
+  wrap.innerHTML = `
+    <div class="row between">
+      <div>
+        <div style="font-size:1.3rem; font-weight:800;">${st.nameZh} <span class="muted">(${st.nameJa} / ${st.kana})</span></div>
+        <div class="muted">${st.prefecture} · 主管業者：${comp ? comp.nameZh : st.primaryCompanyId}</div>
+      </div>
+      <span class="badge ${isStamped ? 'badge-amber' : ''}">${isStamped ? '★ 已集章' : '未集章'}</span>
+    </div>
+    <div class="card-soft">
+      <div style="font-weight:700; color:var(--primary);">日均運量：${Number(st.dailyPassengers).toLocaleString()} 人/日</div>
+      <div class="muted">統計口徑：${metricLabel}（${st.dataYear}年度・${st.statSource}）</div>
+    </div>
+    <div>
+      <div style="font-weight:700; margin-bottom:6px;">停靠／經由路線（點擊可查看全線站序）</div>
+      <div class="row" id="station-lines-row"></div>
+    </div>
+    ${st.specialTrains?.length ? `<div><div style="font-weight:700; margin-bottom:6px;">觀光列車</div><div class="row">${st.specialTrains.map(t => `<span class="badge badge-crimson">${t}</span>`).join("")}</div></div>` : ""}
+    <div class="card-soft">
+      <div style="font-weight:700; margin-bottom:4px;">官方站點簡介</div>
+      <div class="muted">${st.triviaSummary || "九州重要鐵道車站。"}</div>
+    </div>
+    <div class="card" id="station-ai-box">
+      <div class="row between" style="margin-bottom:6px;">
+        <strong>✨ AI 車站小百科（名產・歷史・觀光攻略）</strong>
+        <button class="btn btn-outline" id="gen-station-ai-btn" style="min-height:36px; padding:4px 10px;">生成 AI 導覽</button>
+      </div>
+      <div id="station-ai-text" class="muted">${cachedAi ? cachedAi : "點擊右側按鈕呼叫 Gemini 產生深度車站導覽（需於設定填入 Gemini Key）。"}</div>
+    </div>
+    <button class="btn ${isStamped ? 'btn-emerald' : ''}" id="stamp-station-btn">${isStamped ? '✓ 已點亮電子紀念章' : '🔖 蓋章點亮此站紀念章'}</button>
+  `;
+
+  const linesRow = wrap.querySelector("#station-lines-row");
+  stLines.forEach(line => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.style.borderColor = line.colorHex;
+    b.textContent = line.nameZh;
+    b.onclick = () => openLineDetailModal(line);
+    linesRow.appendChild(b);
+  });
+
+  wrap.querySelector("#stamp-station-btn").onclick = () => {
+    stamps[st.id] = {
+      stationId: st.id,
+      stationNameJa: st.nameJa,
+      stationNameZh: st.nameZh,
+      prefecture: st.prefecture,
+      unlockedVia: stamps[st.id]?.unlockedVia || "EXPLORE"
+    };
+    saveJson(STORE_KEYS.stamps, stamps);
+    showToast(`已點亮「${st.nameZh}」車站紀念章！`);
+    openStationCard(st);
+    exploreMap.redraw();
+  };
+
+  wrap.querySelector("#gen-station-ai-btn").onclick = async () => {
+    const out = wrap.querySelector("#station-ai-text");
+    out.textContent = "Gemini 正在撰寫車站小百科…";
+    try {
+      const text = await callGemini({
+        prompt: `車站：${st.nameZh}（${st.nameJa}／${st.kana}），所在縣：${st.prefecture}，路線：${stLines.map(l=>l.nameZh).join("、")}，日均運量：${st.dailyPassengers}人。請用約200字繁體中文介紹：1.歷史與地理亮點 2.在地名產或鐵道便當 3.推薦觀光列車。`,
+        systemInstruction: "你是日本九州鐵道文化導覽員，僅介紹真實九州鐵道資訊。"
+      });
+      triviaCache[st.id] = text;
+      saveJson(STORE_KEYS.trivia, triviaCache);
+      out.textContent = text;
+    } catch (err) {
+      out.textContent = err.message;
+    }
+  };
+
+  openModal(`${st.nameZh}（${st.nameJa}）`, wrap);
+}
+
+function openLineDetailModal(line) {
+  const wrap = document.createElement("div");
+  wrap.style.display = "flex";
+  wrap.style.flexDirection = "column";
+  wrap.style.gap = "8px";
+  const comp = companiesById[line.companyId];
+  const header = document.createElement("div");
+  header.className = "muted";
+  header.textContent = `${comp?.nameZh || ""} · ${line.nameJa} · 共 ${line.stationIds.length} 站（點擊車站跳轉知識卡）`;
+  wrap.appendChild(header);
+
+  line.stationIds.forEach((sid, idx) => {
+    const st = stationsById[sid];
+    if (!st) return;
+    const item = document.createElement("button");
+    item.className = "card";
+    item.style.textAlign = "left";
+    item.style.cursor = "pointer";
+    item.style.padding = "10px 14px";
+    item.innerHTML = `<strong>${idx + 1}. ${st.nameZh}</strong> <span class="muted">(${st.nameJa} · ${st.prefecture})</span>`;
+    item.onclick = () => openStationCard(st);
+    wrap.appendChild(item);
+  });
+  openModal(line.nameZh, wrap);
+}
+
+// TAB 2: QUIZ MODE
+let quizState = {
+  difficulty: "BEGINNER",
+  questions: [],
+  index: 0,
+  score: 0,
+  streak: 0,
+  maxStreak: 0,
+  correctCount: 0,
+  startTime: 0,
+  answered: false
+};
+const quizMap = createKyushuMap("quiz-canvas", "quiz-hud", handleQuizStationTap);
+document.getElementById("quiz-zoom-in").onclick = () => quizMap.zoomBy(1.3);
+document.getElementById("quiz-zoom-out").onclick = () => quizMap.zoomBy(0.77);
+document.getElementById("quiz-reset").onclick = () => quizMap.reset();
+
+document.querySelectorAll("#quiz-difficulty-bar .chip").forEach(c => {
+  c.addEventListener("click", () => {
+    document.querySelectorAll("#quiz-difficulty-bar .chip").forEach(x => x.classList.remove("active"));
+    c.classList.add("active");
+    startQuiz(c.dataset.diff);
+  });
+});
+document.getElementById("quiz-restart-btn").addEventListener("click", () => startQuiz(quizState.difficulty));
+
+function startQuiz(diff) {
+  const pool = QUIZ_QUESTIONS.filter(q => q.difficulty === diff).sort(() => Math.random() - 0.5).slice(0, 5);
+  quizState = {
+    difficulty: diff,
+    questions: pool,
+    index: 0,
+    score: 0,
+    streak: 0,
+    maxStreak: 0,
+    correctCount: 0,
+    startTime: Date.now(),
+    answered: false
+  };
+  quizMap.state.forcedLod = diff === "BEGINNER" ? "region" : diff === "INTERMEDIATE" ? "city" : "block";
+  quizMap.state.targetStationId = null;
+  quizMap.state.chosenStationId = null;
+  quizMap.reset();
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  document.getElementById("quiz-score-badge").textContent = `得分 ${quizState.score} · 連擊 ${quizState.streak}x`;
+  const fb = document.getElementById("quiz-feedback");
+  if (quizState.index >= quizState.questions.length) {
+    document.getElementById("quiz-progress-badge").textContent = "回合結束";
+    document.getElementById("quiz-stat-badge").textContent = "成績結算";
+    document.getElementById("quiz-prompt").textContent = `挑戰完成！總分 ${quizState.score} 分，答對 ${quizState.correctCount} / ${quizState.questions.length} 題，最高連擊 ${quizState.maxStreak}x。`;
+    fb.style.display = "none";
+    quizRuns.unshift({
+      difficulty: quizState.difficulty,
+      score: quizState.score,
+      correctCount: quizState.correctCount,
+      totalQuestions: quizState.questions.length,
+      maxStreak: quizState.maxStreak,
+      at: new Date().toLocaleString("zh-TW")
+    });
+    quizRuns = quizRuns.slice(0, 20);
+    saveJson(STORE_KEYS.runs, quizRuns);
+    return;
+  }
+
+  const q = quizState.questions[quizState.index];
+  document.getElementById("quiz-progress-badge").textContent = `第 ${quizState.index + 1} / ${quizState.questions.length} 題`;
+  document.getElementById("quiz-stat-badge").textContent = q.statBadge;
+  document.getElementById("quiz-prompt").textContent = q.prompt;
+  fb.style.display = "none";
+  fb.innerHTML = "";
+}
+
+function handleQuizStationTap(chosen) {
+  if (quizState.answered || quizState.index >= quizState.questions.length) return;
+  const q = quizState.questions[quizState.index];
+  const target = stationsById[q.targetStationId];
+  if (!target) return;
+
+  const distKm = haversineKm(chosen.lat, chosen.lon, target.lat, target.lon);
+  const isCorrect = chosen.id === target.id || distKm <= 2.5;
+  const elapsed = Math.max(1, Math.floor((Date.now() - quizState.startTime) / 1000));
+  const speedBonus = isCorrect ? Math.max(0, Math.min(20, 25 - elapsed)) * 5 : 0;
+
+  quizState.answered = true;
+  quizState.streak = isCorrect ? quizState.streak + 1 : 0;
+  quizState.maxStreak = Math.max(quizState.maxStreak, quizState.streak);
+  if (isCorrect) {
+    quizState.correctCount += 1;
+    quizState.score += 100 + speedBonus + (quizState.streak - 1) * 20;
+    stamps[target.id] = {
+      stationId: target.id,
+      stationNameJa: target.nameJa,
+      stationNameZh: target.nameZh,
+      prefecture: target.prefecture,
+      unlockedVia: "QUIZ"
+    };
+    saveJson(STORE_KEYS.stamps, stamps);
+  }
+
+  quizMap.state.chosenStationId = chosen.id;
+  quizMap.state.targetStationId = target.id;
+  quizMap.redraw();
+  document.getElementById("quiz-score-badge").textContent = `得分 ${quizState.score} · 連擊 ${quizState.streak}x`;
+
+  const fb = document.getElementById("quiz-feedback");
+  fb.style.display = "block";
+  fb.innerHTML = `
+    <div class="card-soft" style="border-left: 4px solid ${isCorrect ? 'var(--emerald)' : 'var(--crimson)'};">
+      <div style="font-weight:800; color:${isCorrect ? 'var(--emerald)' : 'var(--crimson)'};">
+        ${isCorrect ? `✓ 答對！正解：${target.nameZh}（＋集章點亮）` : `✗ 選擇「${chosen.nameZh}」，距離正解「${target.nameZh}」誤差 ${distKm.toFixed(1)} km`}
+      </div>
+      <div class="muted" style="margin:6px 0;">${q.fallbackTip}</div>
+      <button class="btn" id="quiz-next-btn">${quizState.index + 1 >= quizState.questions.length ? '查看總成績' : '下一題 →'}</button>
+    </div>
+  `;
+  fb.querySelector("#quiz-next-btn").onclick = () => {
+    quizState.index += 1;
+    quizState.answered = false;
+    quizState.startTime = Date.now();
+    quizMap.state.targetStationId = null;
+    quizMap.state.chosenStationId = null;
+    quizMap.redraw();
+    renderQuizQuestion();
+  };
+}
+
+// TAB 3: STAMP ALBUM
+function renderStampsTab() {
+  const stampList = Object.values(stamps);
+  const total = KYUSHU_DATA.stations.length || 1;
+  const pct = Math.round((stampList.length / total) * 100);
+  document.getElementById("stamps-total-badge").textContent = `${stampList.length} / ${total} 站`;
+  document.getElementById("stamps-pct-text").textContent = `${pct}%`;
+  document.getElementById("stamps-total-bar").style.width = `${pct}%`;
+
+  const prefBox = document.getElementById("pref-progress-list");
+  prefBox.innerHTML = "";
+  KYUSHU_PREFS.forEach(pref => {
+    const pTotal = Math.max(1, KYUSHU_DATA.stations.filter(s => s.prefecture === pref).length);
+    const pDone = stampList.filter(s => s.prefecture === pref).length;
+    const pPct = Math.round((pDone / pTotal) * 100);
+    prefBox.innerHTML += `
+      <div>
+        <div class="row between"><strong>${pref}</strong><span class="badge">${pDone} / ${pTotal} 站</span></div>
+        <div class="progress-track" style="margin-top:4px;"><div class="progress-fill" style="width:${pPct}%"></div></div>
+      </div>`;
+  });
+
+  // Titles
+  const stampedSet = new Set(stampList.map(s => s.stationId));
+  const byPref = pref => stampList.filter(s => s.prefecture === pref).length;
+  const shinkansenDone = ["hakata","shintos","kurume","kumamoto","shin_yatsushiro","sendai","kagoshima_chuo"].filter(id => stampedSet.has(id)).length;
+  const asoDone = ["tateno","aso","takamori"].filter(id => stampedSet.has(id)).length;
+  const onsenDone = ["yufuin","beppu"].filter(id => stampedSet.has(id)).length;
+  const prefsCovered = KYUSHU_PREFS.filter(p => byPref(p) > 0).length;
+
+  const titles = [
+    { name: "福岡通勤達人", desc: "於福岡縣點亮 4 座車站", ok: byPref("福岡縣") >= 4, prog: `${Math.min(4, byPref("福岡縣"))} / 4` },
+    { name: "阿蘇鐵道旅人", desc: "造訪立野、阿蘇、高森其中 2 站", ok: asoDone >= 2, prog: `${asoDone} / 2` },
+    { name: "九州新幹線全制霸", desc: "集滿九州新幹線 7 座核心代表站", ok: shinkansenDone >= 7, prog: `${shinkansenDone} / 7` },
+    { name: "西九州接力旅人", desc: "於佐賀與長崎縣合計點亮 3 站", ok: (byPref("佐賀縣") + byPref("長崎縣")) >= 3, prog: `${Math.min(3, byPref("佐賀縣") + byPref("長崎縣"))} / 3` },
+    { name: "大分雙湯名旅", desc: "集齊別府與由布院雙溫泉站", ok: onsenDone >= 2, prog: `${onsenDone} / 2` },
+    { name: "火之國熊本巡禮", desc: "於熊本縣點亮 4 座車站", ok: byPref("熊本縣") >= 4, prog: `${Math.min(4, byPref("熊本縣"))} / 4` },
+    { name: "九州七縣制霸大師", desc: "九州全 7 縣皆點亮至少 1 站", ok: prefsCovered >= 7, prog: `${prefsCovered} / 7` }
+  ];
+  document.getElementById("titles-grid").innerHTML = titles.map(t => `
+    <div class="card" style="background:${t.ok ? 'var(--amber-soft)' : 'var(--surface)'};">
+      <div class="row between"><strong>${t.ok ? '🏆' : '🔒'} ${t.name}</strong><span class="badge ${t.ok ? 'badge-amber' : ''}">${t.prog}</span></div>
+      <div class="muted" style="margin-top:4px;">${t.desc}</div>
+    </div>`).join("");
+
+  document.getElementById("stamps-grid").innerHTML = stampList.length
+    ? stampList.map(s => `<span class="badge badge-amber">✓ ${s.stationNameZh} (${s.prefecture})</span>`).join("")
+    : `<div class="card-soft">尚未點亮車站紀念章，快前往「探索地圖」或「尋站挑戰」蒐集！</div>`;
+
+  document.getElementById("quiz-history-list").innerHTML = quizRuns.length
+    ? quizRuns.slice(0, 6).map(r => `<div class="card row between"><span><strong>${r.difficulty}</strong> · 答對 ${r.correctCount}/${r.totalQuestions} · 連擊 ${r.maxStreak}x</span><strong>${r.score} 分</strong></div>`).join("")
+    : `<div class="muted">尚無測驗紀錄。</div>`;
+}
+
+// TAB 4: TRAIN SCANNER & DEX
+let currentMediaBase64 = null;
+let lastRecognizeRes = null;
+let dexSubMode = "saved";
+
+document.getElementById("dex-catalog-count").textContent = KYUSHU_DATA.trainCatalog.length;
+document.getElementById("dex-sub-saved").onclick = () => { dexSubMode = "saved"; updateDexTabBtns(); renderDexList(); };
+document.getElementById("dex-sub-catalog").onclick = () => { dexSubMode = "catalog"; updateDexTabBtns(); renderDexList(); };
+function updateDexTabBtns() {
+  document.getElementById("dex-sub-saved").classList.toggle("active", dexSubMode === "saved");
+  document.getElementById("dex-sub-catalog").classList.toggle("active", dexSubMode === "catalog");
+}
+
+function renderDexList() {
+  const entries = Object.values(dex);
+  document.getElementById("dex-saved-count").textContent = entries.length;
+  const box = document.getElementById("dex-list-container");
+  box.innerHTML = "";
+  if (dexSubMode === "saved") {
+    if (!entries.length) {
+      box.innerHTML = `<div class="card-soft">尚無辨識收錄紀錄，請使用上方相機/上傳功能或切換右側瀏覽「九州名車技術圖庫」。</div>`;
+      return;
+    }
+    entries.forEach(e => {
+      const card = document.createElement("div");
+      card.className = "card row";
+      card.style.cursor = "pointer";
+      card.innerHTML = `
+        ${e.thumb ? `<img src="data:image/jpeg;base64,${e.thumb}" alt="${e.trainModel}" style="width:68px;height:68px;border-radius:10px;object-fit:cover;" />` : ""}
+        <div style="flex:1;">
+          <strong>${e.trainModel}</strong>
+          <div class="muted">${e.operatorName} · ${e.routeName || "九州路網"}</div>
+          <div style="font-size:0.82rem; color:var(--primary); font-weight:700;">辨識 ${e.count} 次 · 最高信心 ${e.bestConfidence}%</div>
+        </div>`;
+      card.onclick = () => openModal(e.trainModel, `<p><strong>營運：</strong>${e.operatorName} (${e.series})</p><p><strong>路線：</strong>${e.routeName}</p><p><strong>累計辨識：</strong>${e.count} 次 · 最高 ${e.bestConfidence}%</p><p>${e.summary}</p>`);
+      box.appendChild(card);
+    });
+  } else {
+    KYUSHU_DATA.trainCatalog.forEach(tr => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cursor = "pointer";
+      card.innerHTML = `
+        <div class="row between"><strong>${tr.nameZh}</strong><span class="badge">${tr.maxSpeedKmh} km/h</span></div>
+        <div class="muted">${tr.operatorName} · ${tr.series}</div>
+        <div class="muted" style="margin-top:4px;">${tr.lines}</div>`;
+      card.onclick = () => openModal(`${tr.nameZh} (${tr.series})`, `
+        <p class="muted">${tr.nameJa}</p>
+        <p><strong>營運公司：</strong>${tr.operatorName}</p>
+        <p><strong>代表路線：</strong>${tr.lines}</p>
+        <p><strong>最高速度 / 軌距：</strong>${tr.maxSpeedKmh} km/h · ${tr.gauge}</p>
+        <p><strong>設計團隊：</strong>${tr.designer}（${tr.debutYear} 年登場）</p>
+        <div class="card-soft">${tr.description}</div>`);
+      box.appendChild(card);
+    });
+  }
+}
+
+// Image / Video First Frame Extraction
+function resizeImageToJpegBase64(source, maxDim = 1024, quality = 0.8) {
+  const w = source.videoWidth || source.naturalWidth || source.width;
+  const h = source.videoHeight || source.naturalHeight || source.height;
+  const scale = Math.min(1, maxDim / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", quality).split(",")[1];
+}
+
+async function handleMediaFile(file) {
+  if (!file) return;
+  if (file.type.startsWith("video/")) {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.muted = true;
+    v.playsInline = true;
+    v.src = url;
+    await new Promise((res, rej) => {
+      v.onloadeddata = () => { v.currentTime = 0; };
+      v.onseeked = res;
+      v.onerror = rej;
+    });
+    const b64 = resizeImageToJpegBase64(v, 1024, 0.8);
+    URL.revokeObjectURL(url);
+    runTrainRecognition(b64);
+  } else {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+    const b64 = resizeImageToJpegBase64(img, 1024, 0.8);
+    URL.revokeObjectURL(url);
+    runTrainRecognition(b64);
+  }
+}
+
+document.getElementById("native-camera-input").addEventListener("change", e => handleMediaFile(e.target.files[0]));
+document.getElementById("media-upload-input").addEventListener("change", e => handleMediaFile(e.target.files[0]));
+
+// Live WebRTC Camera (works on Desktop, Android, iOS Safari HTTPS)
+const webcamBackdrop = document.getElementById("webcam-backdrop");
+const webcamVideo = document.getElementById("webcam-video");
+let webcamStream = null;
+document.getElementById("open-webcam-btn").onclick = async () => {
+  try {
+    webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    webcamVideo.srcObject = webcamStream;
+    webcamBackdrop.classList.add("open");
+  } catch (err) {
+    showToast("此瀏覽器環境無法開啟即時串流，請使用「系統相機快拍」按鈕！");
+  }
+};
+function closeWebcam() {
+  webcamBackdrop.classList.remove("open");
+  if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
+}
+document.getElementById("webcam-close-btn").onclick = closeWebcam;
+document.getElementById("webcam-capture-btn").onclick = () => {
+  if (!webcamVideo.videoWidth) return;
+  const b64 = resizeImageToJpegBase64(webcamVideo, 1024, 0.82);
+  closeWebcam();
+  runTrainRecognition(b64);
+};
+
+async function runTrainRecognition(base64, hints = null) {
+  currentMediaBase64 = base64;
+  document.getElementById("scanner-preview-card").style.display = "block";
+  document.getElementById("scanner-preview-img").src = "data:image/jpeg;base64," + base64;
+  const resBox = document.getElementById("scanner-result-box");
+  resBox.innerHTML = `<div class="muted">Gemini 正在判讀列車車頭、塗裝與九州路線機率…</div>`;
+
+  const hintTxt = hints ? `\n線索：路線=${hints.line}，排除=${hints.exclude}，備註=${hints.notes}` : "";
+  try {
+    const raw = await callGemini({
+      imageBase64: base64,
+      jsonSchema: true,
+      systemInstruction: "你是日本九州鐵道車型辨識專家，請回傳純JSON：{\"trainKey\":\"snake_case\",\"trainModel\":\"名稱\",\"series\":\"車系\",\"operatorName\":\"營運公司\",\"confidence\":85,\"summary\":\"繁中簡介\",\"routeProbabilities\":[{\"routeName\":\"路線\",\"probability\":90}],\"highlights\":[\"特徵1\",\"特徵2\"]}",
+      prompt: `請辨識這張日本鐵道列車影像，優先判定九州地區車型。${hintTxt}`
+    });
+    const parsed = JSON.parse(raw);
+    lastRecognizeRes = parsed;
+    if ((parsed.confidence || 0) >= 40) saveScanToDex(parsed, base64);
+    renderRecognitionResult(parsed);
+  } catch (err) {
+    resBox.innerHTML = `
+      <div class="card-soft">
+        <strong>AI 辨識提醒</strong>
+        <p class="muted">${err.message}</p>
+        <button class="btn btn-outline" id="goto-key-btn">前往設定 Gemini API Key</button>
+      </div>`;
+    resBox.querySelector("#goto-key-btn").onclick = () => {
+      switchTab("concierge");
+      document.getElementById("sub-btn-settings").click();
+    };
+  }
+}
+
+function saveScanToDex(res, base64) {
+  const key = (res.trainKey || res.trainModel || "kyushu_train").toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 60);
+  const prev = dex[key];
+  const img = new Image();
+  img.src = "data:image/jpeg;base64," + base64;
+  img.onload = () => {
+    const thumb = resizeImageToJpegBase64(img, 240, 0.6);
+    dex[key] = {
+      trainKey: key,
+      trainModel: res.trainModel || "未知列車",
+      series: res.series || "",
+      operatorName: res.operatorName || "九州鐵道",
+      routeName: res.routeProbabilities?.[0]?.routeName || "",
+      bestConfidence: Math.max(prev?.bestConfidence || 0, Number(res.confidence || 0)),
+      count: (prev?.count || 0) + 1,
+      summary: res.summary || "",
+      thumb
+    };
+    saveJson(STORE_KEYS.dex, dex);
+    renderDexList();
+  };
+}
+
+function renderRecognitionResult(r) {
+  const box = document.getElementById("scanner-result-box");
+  const probs = (r.routeProbabilities || []).map(p => `<div class="row between"><span>${p.routeName}</span><strong>${p.probability}%</strong></div>`).join("");
+  box.innerHTML = `
+    <div class="row between">
+      <strong style="font-size:1.15rem;">${r.trainModel}</strong>
+      <span class="badge badge-emerald">信心值 ${r.confidence}%</span>
+    </div>
+    <div class="muted">${r.operatorName} ${r.series ? "· " + r.series : ""}</div>
+    <p style="margin:8px 0;">${r.summary || ""}</p>
+    ${probs}
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-outline" id="hints-reanalyze-btn">✏️ 線索修正重辨識</button>
+      <button class="btn" id="manual-save-dex-btn">🔖 手動收藏圖鑑</button>
+    </div>`;
+  box.querySelector("#manual-save-dex-btn").onclick = () => {
+    if (lastRecognizeRes && currentMediaBase64) {
+      saveScanToDex(lastRecognizeRes, currentMediaBase64);
+      showToast("已收藏至瀏覽器圖鑑！");
+    }
+  };
+  box.querySelector("#hints-reanalyze-btn").onclick = () => {
+    const form = document.createElement("div");
+    form.style.display = "flex";
+    form.style.flexDirection = "column";
+    form.style.gap = "10px";
+    form.innerHTML = `
+      <input type="text" id="h-line" placeholder="推測路線／拍攝車站（例：西九州新幹線）" />
+      <input type="text" id="h-excl" placeholder="確定排除車型（例：非 885 系）" />
+      <input type="text" id="h-note" placeholder="外觀細節補充（例：紅白塗裝）" />
+      <button class="btn" id="h-submit">送出二次修正辨識</button>`;
+    form.querySelector("#h-submit").onclick = () => {
+      modalBackdrop.classList.remove("open");
+      if (currentMediaBase64) {
+        runTrainRecognition(currentMediaBase64, {
+          line: form.querySelector("#h-line").value,
+          exclude: form.querySelector("#h-excl").value,
+          notes: form.querySelector("#h-note").value
+        });
+      }
+    };
+    openModal("提供線索二次修正", form);
+  };
+}
+
+document.getElementById("open-guide-btn").onclick = () => {
+  openModal("拍攝與辨識教學指南", `
+    <p>1. <strong>最佳拍攝角度：</strong>於月台安全線內以斜 45 度拍攝車頭造型與車側塗裝。</p>
+    <p>2. <strong>影片首幀自動擷取：</strong>上傳手機錄製的列車進站短片，系統會自動擷取高畫質首幀壓縮送審。</p>
+    <p>3. <strong>線索二次修正：</strong>遇相近新幹線或特急車型混淆時，點擊「線索修正重辨識」補充路線與外觀即可提升精準度。</p>`);
+};
+
+// TAB 5: AI CONCIERGE & SETTINGS
+document.getElementById("sub-btn-chat").onclick = () => {
+  document.getElementById("sub-btn-chat").classList.add("active");
+  document.getElementById("sub-btn-settings").classList.remove("active");
+  document.getElementById("concierge-chat-view").style.display = "flex";
+  document.getElementById("concierge-settings-view").style.display = "none";
+};
+document.getElementById("sub-btn-settings").onclick = () => {
+  document.getElementById("sub-btn-settings").classList.add("active");
+  document.getElementById("sub-btn-chat").classList.remove("active");
+  document.getElementById("concierge-chat-view").style.display = "none";
+  document.getElementById("concierge-settings-view").style.display = "flex";
+};
+
+const chatMessages = document.getElementById("chat-messages");
+function appendChat(role, text) {
+  const div = document.createElement("div");
+  div.className = "bubble " + role;
+  div.textContent = text;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return div;
+}
+appendChat("bot", "您好！我是「九州鐵道探索」AI 車掌。\n跨平台 HTML 網頁版支援 Windows、Mac、iPad、iPhone 與 Android 裝置！想查詢九州新幹線、觀光列車或轉乘攻略都可以問我。");
+
+async function sendConcierge(text) {
+  const msg = text.trim();
+  if (!msg) return;
+  appendChat("user", msg);
+  const botEl = appendChat("bot", "正在查詢九州鐵道資料…");
+  try {
+    const reply = await callGemini({
+      prompt: msg,
+      systemInstruction: "你是「九州鐵道探索」AI車掌，專精日本九州七縣鐵道、新幹線、D&S觀光列車、西鐵、福岡地下鐵與第三部門路線，請用繁體中文簡明回答。"
+    });
+    botEl.textContent = reply;
+  } catch (err) {
+    botEl.textContent = err.message;
+  }
+}
+document.getElementById("chat-send-btn").onclick = () => {
+  const inp = document.getElementById("chat-input");
+  const val = inp.value;
+  inp.value = "";
+  sendConcierge(val);
+};
+document.querySelectorAll("#quick-chat-chips .chip").forEach(c => {
+  c.onclick = () => sendConcierge(c.dataset.q);
+});
+
+// Settings & Data Management
+function refreshKeyStatus() {
+  const has = !!(localStorage.getItem(STORE_KEYS.geminiKey) || "").trim();
+  document.getElementById("gemini-key-status").textContent = has
+    ? "✓ 已設定本機 Gemini API Key，可隨時使用雲端辨識與 AI 導覽。"
+    : "目前未設定 API Key（地圖探索、尋站挑戰、集章圖鑑、名車圖庫仍可完整離線使用）。";
+}
+refreshKeyStatus();
+document.getElementById("save-gemini-key-btn").onclick = () => {
+  const v = document.getElementById("gemini-key-input").value.trim();
+  localStorage.setItem(STORE_KEYS.geminiKey, v);
+  document.getElementById("gemini-key-input").value = "";
+  refreshKeyStatus();
+  showToast("已儲存 Gemini API Key 於本機瀏覽器");
+};
+document.getElementById("clear-gemini-key-btn").onclick = () => {
+  localStorage.removeItem(STORE_KEYS.geminiKey);
+  refreshKeyStatus();
+  showToast("已清除本機 API Key");
+};
+
+document.getElementById("dataset-stats-text").textContent =
+  `已載入日本九州官方資料集：營運公司 ${KYUSHU_DATA.companies.length} 家 · 鐵道路線 ${KYUSHU_DATA.lines.length} 條 · 車站 ${KYUSHU_DATA.stations.length} 座 · 九州名車 ${KYUSHU_DATA.trainCatalog.length} 款。`;
+
+document.getElementById("export-progress-btn").onclick = () => {
+  const blob = new Blob([JSON.stringify({ stamps, dex, quizRuns }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kyushu_rail_progress.json";
+  a.click();
+};
+document.getElementById("reset-progress-btn").onclick = () => {
+  if (!confirm("確定清除此瀏覽器上的集章、測驗與圖鑑收藏紀錄嗎？")) return;
+  stamps = {}; dex = {}; quizRuns = [];
+  saveJson(STORE_KEYS.stamps, stamps);
+  saveJson(STORE_KEYS.dex, dex);
+  saveJson(STORE_KEYS.runs, quizRuns);
+  renderStampsTab();
+  renderDexList();
+  exploreMap.redraw();
+  showToast("已重置學習進度");
+};
+
+// Initial render
+exploreMap.redraw();
+startQuiz("BEGINNER");
+renderStampsTab();
+renderDexList();
+</script>
+</body>
+</html>
