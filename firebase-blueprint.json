@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Kyushu Rail Quest player profile and cumulative learning stats",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Player display name (1..60 chars)" },
+        "totalScore": { "type": "integer", "description": "Cumulative quiz score (>= 0)" },
+        "quizzesCompleted": { "type": "integer", "description": "Total completed quiz runs (>= 0)" },
+        "bestStreak": { "type": "integer", "description": "Best consecutive correct answer streak (>= 0)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "displayName", "totalScore", "quizzesCompleted", "bestStreak", "createdAt", "updatedAt"]
+    },
+    "StationStamp": {
+      "title": "StationStamp",
+      "description": "Digital commemorative station stamp unlocked by exploring or answering quizzes correctly",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "stationId": { "type": "string", "description": "Kyushu station identifier" },
+        "stationNameJa": { "type": "string", "description": "Japanese station name" },
+        "stationNameZh": { "type": "string", "description": "Traditional Chinese station name" },
+        "prefecture": { "type": "string", "description": "Kyushu prefecture name" },
+        "unlockedVia": { "type": "string", "enum": ["EXPLORE", "QUIZ"], "description": "How the stamp was unlocked" },
+        "quizCorrectCount": { "type": "integer", "description": "Number of quiz questions answered correctly for this station" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "stationId", "stationNameJa", "stationNameZh", "prefecture", "unlockedVia", "quizCorrectCount", "createdAt", "updatedAt"]
+    },
+    "TrainDexEntry": {
+      "title": "TrainDexEntry",
+      "description": "Recognized train series entry saved to the user's deduplicated Train Dex collection",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "trainKey": { "type": "string", "description": "Normalized deduplication key" },
+        "trainModel": { "type": "string", "description": "Train model name" },
+        "series": { "type": "string", "description": "Train series designation" },
+        "operatorName": { "type": "string", "description": "Railway operator name" },
+        "routeName": { "type": "string", "description": "Probable operating route" },
+        "bestConfidence": { "type": "integer", "description": "Highest AI confidence score (0..100)" },
+        "recognitionCount": { "type": "integer", "description": "Number of times recognized (>= 1)" },
+        "summary": { "type": "string", "description": "AI summary description" },
+        "lastHints": { "type": "string", "description": "Optional user-supplied recognition hints" },
+        "thumbnailBase64": { "type": "string", "description": "Optional compressed JPEG thumbnail base64" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "trainKey", "trainModel", "series", "operatorName", "routeName", "bestConfidence", "recognitionCount", "summary", "createdAt", "updatedAt"]
+    },
+    "QuizRunRecord": {
+      "title": "QuizRunRecord",
+      "description": "Completed Kyushu railway map quiz session summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "difficulty": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "MASTER"], "description": "LOD quiz tier" },
+        "score": { "type": "integer", "description": "Total points scored in session" },
+        "correctCount": { "type": "integer", "description": "Correct answers count" },
+        "totalQuestions": { "type": "integer", "description": "Total questions in session" },
+        "maxStreak": { "type": "integer", "description": "Highest streak achieved in session" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "difficulty", "score", "correctCount", "totalQuestions", "maxStreak", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and cumulative score/streak progress"
+    },
+    "/users/{userId}/station_stamps/{stationId}": {
+      "schema": { "$ref": "#/entities/StationStamp" },
+      "description": "User's unlocked Kyushu station digital stamps"
+    },
+    "/users/{userId}/train_dex/{trainKey}": {
+      "schema": { "$ref": "#/entities/TrainDexEntry" },
+      "description": "User's deduplicated AI-recognized train collection"
+    },
+    "/users/{userId}/quiz_runs/{runId}": {
+      "schema": { "$ref": "#/entities/QuizRunRecord" },
+      "description": "User's completed map station finder quiz runs"
+    }
+  }
+}

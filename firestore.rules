@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidKyushuPrefecture(pref) {
+      return pref in ['福岡縣', '佐賀縣', '長崎縣', '熊本縣', '大分縣', '宮崎縣', '鹿兒島縣'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.totalScore is int && data.totalScore >= 0 &&
+             data.quizzesCompleted is int && data.quizzesCompleted >= 0 &&
+             data.bestStreak is int && data.bestStreak >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStationStamp(data, userId, stationId) {
+      return data.userId is string && data.userId == userId &&
+             data.stationId is string && data.stationId == stationId &&
+             data.stationNameJa is string && data.stationNameJa.size() >= 1 && data.stationNameJa.size() <= 60 &&
+             data.stationNameZh is string && data.stationNameZh.size() >= 1 && data.stationNameZh.size() <= 60 &&
+             data.prefecture is string && isValidKyushuPrefecture(data.prefecture) &&
+             data.unlockedVia is string && data.unlockedVia in ['EXPLORE', 'QUIZ'] &&
+             data.quizCorrectCount is int && data.quizCorrectCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrainDexEntry(data, userId, trainKey) {
+      return data.userId is string && data.userId == userId &&
+             data.trainKey is string && data.trainKey == trainKey &&
+             data.trainModel is string && data.trainModel.size() >= 1 && data.trainModel.size() <= 80 &&
+             data.series is string && data.series.size() <= 60 &&
+             data.operatorName is string && data.operatorName.size() >= 1 && data.operatorName.size() <= 60 &&
+             data.routeName is string && data.routeName.size() <= 120 &&
+             data.bestConfidence is int && data.bestConfidence >= 0 && data.bestConfidence <= 100 &&
+             data.recognitionCount is int && data.recognitionCount >= 1 &&
+             data.summary is string && data.summary.size() <= 1000 &&
+             (!('lastHints' in data) || (data.lastHints is string && data.lastHints.size() <= 300)) &&
+             (!('thumbnailBase64' in data) || (data.thumbnailBase64 is string && data.thumbnailBase64.size() <= 200000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizRun(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.difficulty is string && data.difficulty in ['BEGINNER', 'INTERMEDIATE', 'MASTER'] &&
+             data.score is int && data.score >= 0 &&
+             data.correctCount is int && data.correctCount >= 0 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+             data.correctCount <= data.totalQuestions &&
+             data.maxStreak is int && data.maxStreak >= 0 && data.maxStreak <= data.totalQuestions &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'totalScore', 'quizzesCompleted', 'bestStreak', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'totalScore', 'quizzesCompleted', 'bestStreak', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'totalScore', 'quizzesCompleted', 'bestStreak', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /station_stamps/{stationId} {
+        allow get: if isOwner(userId) && isValidId(stationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(stationId) &&
+                         incoming().keys().hasAll(['userId', 'stationId', 'stationNameJa', 'stationNameZh', 'prefecture', 'unlockedVia', 'quizCorrectCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'stationId', 'stationNameJa', 'stationNameZh', 'prefecture', 'unlockedVia', 'quizCorrectCount', 'createdAt', 'updatedAt']) &&
+                         isValidStationStamp(incoming(), userId, stationId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(stationId) &&
+                         isValidStationStamp(incoming(), userId, stationId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().stationId == existing().stationId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['unlockedVia', 'quizCorrectCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(stationId);
+      }
+
+      match /train_dex/{trainKey} {
+        allow get: if isOwner(userId) && isValidId(trainKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(trainKey) &&
+                         incoming().keys().hasAll(['userId', 'trainKey', 'trainModel', 'series', 'operatorName', 'routeName', 'bestConfidence', 'recognitionCount', 'summary', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'trainKey', 'trainModel', 'series', 'operatorName', 'routeName', 'bestConfidence', 'recognitionCount', 'summary', 'lastHints', 'thumbnailBase64', 'createdAt', 'updatedAt']) &&
+                         isValidTrainDexEntry(incoming(), userId, trainKey);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(trainKey) &&
+                         isValidTrainDexEntry(incoming(), userId, trainKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().trainKey == existing().trainKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['trainModel', 'series', 'operatorName', 'routeName', 'bestConfidence', 'recognitionCount', 'summary', 'lastHints', 'thumbnailBase64', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(trainKey);
+      }
+
+      match /quiz_runs/{runId} {
+        allow get: if isOwner(userId) && isValidId(runId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(runId) &&
+                         incoming().keys().hasAll(['userId', 'difficulty', 'score', 'correctCount', 'totalQuestions', 'maxStreak', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'difficulty', 'score', 'correctCount', 'totalQuestions', 'maxStreak', 'createdAt']) &&
+                         isValidQuizRun(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(runId);
+      }
+    }
+  }
+}

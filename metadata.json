@@ -1,0 +1,6 @@
+{
+  "name": "九州鐵道探索",
+  "description": "結合日本九州官方鐵道 GIS 路網、運量統計、AI 車站百科、地圖尋站挑戰、集章圖鑑與 AI 列車辨識的互動學習遊戲。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
